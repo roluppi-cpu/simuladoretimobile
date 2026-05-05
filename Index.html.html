@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Simulador ETI v12 — MEC/SASE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0e2841;--navy2:#1a3d5e;
+  --blue:#0f9ed5;--blue2:#d6eef8;--blue3:#e8f5fb;
+  --orange:#e97132;--orange2:#fdf0e8;--orange3:#f5c6a0;
+  --green:#2e7d46;--green2:#e4f2e8;--green3:#86efac;
+  --amber:#b45309;--amber2:#fef3c7;--amber3:#fcd34d;
+  --purple:#5b21b6;--purple2:#ede9fe;
+  --red:#c0392b;--red2:#fdecea;
+  --teal:#0b6b62;--teal2:#e3f5f1;
+  --gray:#5b6370;--gray2:#8c929b;--gray3:#c8cbd0;
+  --bg:#f0ede8;--card:#fff;--surface:#f7f5f1;
+  --border:rgba(0,0,0,.09);--border2:rgba(0,0,0,.17);
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05);
+  --rad:14px;--rad2:9px;
+  --mono:"IBM Plex Mono",monospace;
+  --sans:"IBM Plex Sans",sans-serif;
+  --serif:"DM Serif Display",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:var(--sans);font-size:13.5px;color:#1a1c22;line-height:1.5}
+button,input,select{font:inherit}
+
+/* TOP BAR */
+.topbar{position:sticky;top:0;z-index:100;background:var(--navy);color:#fff;box-shadow:0 2px 20px rgba(0,0,0,.28)}
+.topbar-inner{display:flex;align-items:stretch;min-height:58px}
+.brand{padding:10px 20px;display:flex;flex-direction:column;justify-content:center;min-width:230px;border-right:1px solid rgba(255,255,255,.12)}
+.brand-name{font-family:var(--serif);font-size:17px;line-height:1.1}
+.brand-sub{font-size:10px;color:rgba(255,255,255,.5);margin-top:3px;font-weight:500}
+.kpis{display:flex;flex:1;flex-wrap:wrap}
+.kpi{flex:1;min-width:145px;padding:8px 14px;border-right:1px solid rgba(255,255,255,.09)}
+.kpi-lbl{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5);font-weight:700}
+.kpi-val{font-family:var(--mono);font-size:19px;font-weight:700;line-height:1.1;margin-top:2px}
+.kpi-sub{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px}
+.kpi-val.warn{color:#fbbf24}.kpi-val.ok{color:#6ee7b7}
+.demo-badge{padding:8px 14px;display:flex;align-items:center;gap:6px;border-left:1px solid rgba(255,255,255,.09)}
+.demo-badge .db-lbl{font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.1em}
+.demo-badge .db-val{font-size:11px;font-weight:700;color:#fbbf24}
+
+/* TABS */
+.tabs{display:flex;background:#e8e5df;padding:0 18px;border-bottom:2px solid var(--border2);gap:0;overflow-x:auto}
+.tab{background:transparent;border:0;padding:11px 16px;font-weight:700;font-size:11.5px;color:var(--gray);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;letter-spacing:.03em;text-transform:uppercase;transition:color .15s}
+.tab.active{color:var(--navy);border-bottom-color:var(--orange)}
+
+/* LAYOUT */
+.page{display:none;padding:18px 20px 40px;max-width:1480px;margin:0 auto}
+.page.active{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;align-items:start}
+.sticky{position:sticky;top:82px}
+@media(max-width:1100px){.grid2{grid-template-columns:1fr}.sticky{position:static!important}}
+
+/* BLOCKS */
+.block{background:var(--card);border:1px solid var(--border);border-radius:var(--rad);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+.block-head{display:flex;align-items:center;gap:11px;padding:12px 15px;background:var(--surface);border-bottom:1px solid var(--border)}
+.step{width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;color:#fff;background:var(--navy)}
+.step.or{background:var(--orange)}.step.gr{background:var(--green)}.step.bl{background:var(--blue)}.step.pu{background:var(--purple)}
+.block-title{font-weight:700;font-size:13.5px;color:var(--navy)}
+.block-sub{font-size:11px;color:var(--gray);margin-top:1px}
+.block-body{padding:14px}
+
+/* CALLOUTS */
+.note{border-radius:var(--rad2);padding:9px 12px;font-size:12px;margin-bottom:11px;line-height:1.55}
+.note.info{background:var(--blue3);border:1px solid var(--blue2);color:var(--navy2)}
+.note.amber{background:var(--amber2);border:1px solid var(--amber3);color:var(--amber)}
+.note.green{background:var(--green2);border:1px solid var(--green3);color:var(--green)}
+.note.surface{background:var(--surface);border:1px solid var(--border);color:var(--gray)}
+.note.red{background:var(--red2);border:1px solid #f5c6c6;color:var(--red)}
+.note strong{font-weight:700}
+
+/* FIELDS */
+.fields{display:grid;gap:9px}
+.f2{grid-template-columns:1fr 1fr}
+.f3{grid-template-columns:1fr 1fr 1fr}
+.f4{grid-template-columns:1fr 1fr 1fr 1fr}
+@media(max-width:820px){.f3,.f4{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.f2,.f3,.f4{grid-template-columns:1fr}}
+.field>label{display:block;font-size:10px;font-weight:700;color:var(--gray);margin-bottom:3px;letter-spacing:.04em;text-transform:uppercase}
+.field .src{font-size:10px;color:var(--gray2);margin-top:2px;font-style:italic}
+input[type=number],input[type=text],select{width:100%;border:1.5px solid var(--border2);border-radius:7px;padding:6px 8px;background:#fff;color:#111;font-family:var(--mono);font-size:12.5px;transition:border-color .15s}
+input:focus,select:focus{outline:none;border-color:var(--navy);background:#fafbff}
+input[type=number]::-webkit-inner-spin-button{opacity:.5}
+
+/* METRICS */
+.mrow{display:grid;gap:9px;margin-top:11px}
+.m4{grid-template-columns:repeat(4,1fr)}.m3{grid-template-columns:repeat(3,1fr)}.m2{grid-template-columns:1fr 1fr}
+@media(max-width:760px){.m4,.m3{grid-template-columns:1fr 1fr}}
+.metric{border:1px solid var(--border);border-radius:10px;padding:11px 13px;background:#fff}
+.metric.navy{background:var(--navy);border-color:var(--navy)}.metric.orange{background:var(--orange);border-color:var(--orange)}.metric.green{background:var(--green);border-color:var(--green)}
+.m-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--gray)}
+.metric.navy .m-lbl,.metric.orange .m-lbl,.metric.green .m-lbl{color:rgba(255,255,255,.6)}
+.m-val{font-family:var(--mono);font-size:21px;font-weight:700;margin-top:4px;color:#111;line-height:1.1}
+.metric.navy .m-val,.metric.orange .m-val,.metric.green .m-val{color:#fff;font-size:25px}
+.m-sub{font-size:10px;color:var(--gray2);margin-top:2px}
+.metric.navy .m-sub,.metric.orange .m-sub,.metric.green .m-sub{color:rgba(255,255,255,.55)}
+
+/* TABLES */
+.tw{overflow-x:auto;border:1px solid var(--border);border-radius:9px}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th{background:#f2f0ec;color:var(--gray);text-align:left;padding:7px 9px;border-bottom:1px solid var(--border2);font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+td{padding:7px 9px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:12.5px}
+tr:last-child td{border-bottom:0}
+.nr{text-align:right;font-family:var(--mono)}
+tr:hover td{background:#faf9f6}
+.src-tag{font-size:10px;color:var(--gray2);font-style:italic}
+td input[type=number]{width:80px;padding:4px 6px;font-size:12px}
+
+/* ACCORDION */
+.acc{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:9px}
+.acc-head{padding:10px 13px;background:var(--surface);font-weight:700;color:var(--navy);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;user-select:none;gap:8px}
+.acc-arrow{color:var(--gray2);font-size:13px;transition:transform .2s;flex-shrink:0}
+.acc.open .acc-arrow{transform:rotate(90deg)}
+.acc-body{display:none;padding:13px;border-top:1px solid var(--border);background:#fff}
+.acc.open .acc-body{display:block}
+
+/* RESULT CARDS */
+.rcard{border-radius:11px;padding:13px;margin-bottom:9px}
+.rcard.blue{background:var(--blue3);border:1.5px solid var(--blue2)}
+.rcard.green{background:var(--green2);border:1.5px solid var(--green3)}
+.rcard.amber{background:var(--amber2);border:1.5px solid var(--amber3)}
+.rcard.orange{background:var(--orange2);border:1.5px solid var(--orange3)}
+.rcard.navy{background:var(--navy);border:1.5px solid var(--navy)}
+.rc-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.13em;font-weight:700;color:var(--gray)}
+.rcard.navy .rc-lbl{color:rgba(255,255,255,.6)}
+.rc-val{font-family:var(--mono);font-size:26px;font-weight:700;margin:4px 0 2px;line-height:1.1}
+.rcard.navy .rc-val{color:#fff}
+.rc-sub{font-size:11px;color:var(--gray)}
+.rcard.navy .rc-sub{color:rgba(255,255,255,.6)}
+.divider{border-top:1px solid rgba(0,0,0,.09);margin-top:8px;padding-top:6px}
+.rw{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid rgba(0,0,0,.05);font-size:12px}
+.rw:last-child{border-bottom:0}
+.rv{font-family:var(--mono);font-weight:700;text-align:right}
+
+/* DELIVER GRID */
+.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:860px){.dgrid{grid-template-columns:1fr 1fr}}
+.dcard{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.d-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;color:var(--gray)}
+.d-val{font-family:var(--mono);font-size:19px;font-weight:700;margin-top:3px;color:var(--navy)}
+.d-sub{font-size:10px;color:var(--gray2);margin-top:2px}
+
+/* TIMELINE */
+.tl-wrap{overflow-x:auto;margin-top:10px}
+.tl-table{min-width:860px;border-collapse:collapse;width:100%}
+.tl-table th{background:var(--navy);color:rgba(255,255,255,.75);font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;padding:7px 9px;border-right:1px solid rgba(255,255,255,.1);text-align:right;white-space:nowrap}
+.tl-table th:first-child{text-align:left}
+.tl-table td{padding:6px 9px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);font-size:11.5px;text-align:right;font-family:var(--mono)}
+.tl-table td:first-child{text-align:left;font-family:var(--sans);font-weight:700;font-size:12px;color:var(--navy)}
+.tl-table tr.total-row td{background:#f2f0ec;font-weight:700;border-bottom:0}
+.tl-table tr:nth-child(even) td{background:#faf9f7}
+
+/* QUAL CARDS */
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.qgrid{grid-template-columns:1fr}}
+.qcard{border:1px solid var(--border);border-radius:10px;padding:12px;background:#fff}
+.qcard-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.qcard-icon{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.qcard-title{font-weight:700;font-size:12.5px;color:var(--navy)}
+.qcard-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.09);font-size:11.5px}
+.qcard-row:last-child{border-bottom:0}
+.qcard-row label{color:var(--gray);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.qcard-row input{width:75px}
+.qcard-items{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.qi{font-size:11.5px;color:var(--gray);padding:2px 0;border-bottom:1px dashed rgba(0,0,0,.07)}
+.qi:last-child{border-bottom:0}
+
+/* QUAL SUMMARY (aba 1) */
+.qsummary{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:10px}
+.qs-head{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;padding:7px 10px;background:#f2f0ec;gap:6px}
+.qs-head span{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--gray);text-align:right}
+.qs-head span:first-child{text-align:left}
+.qs-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;padding:8px 10px;border-top:1px solid var(--border);gap:6px;align-items:center}
+.qs-row span{font-size:12px;text-align:right;font-family:var(--mono);font-weight:700}
+.qs-row span:first-child{font-family:var(--sans);text-align:left;font-weight:600;color:var(--navy)}
+.qs-total{background:var(--navy);color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center}
+.qs-total span{font-size:11px;color:rgba(255,255,255,.7)}
+.qs-total strong{font-family:var(--mono);font-size:16px;font-weight:700}
+
+/* GAP INDICATOR */
+.gap-ind{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:10px;margin-top:7px}
+.gap-ind.deficit{background:var(--red2);border:1px solid #f5c6c6}
+.gap-ind.surplus{background:var(--green2);border:1px solid var(--green3)}
+.gi-icon{font-size:20px}
+.gi-title{font-size:12.5px;font-weight:700}
+.gi-sub{font-size:11px;color:var(--gray)}
+
+/* SCENARIO BUTTONS */
+.scene-btns{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.scene-btn{border:1.5px solid var(--border2);background:#fff;color:var(--gray);border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;transition:.15s;text-align:left}
+.scene-btn:hover{border-color:var(--navy);color:var(--navy);background:var(--blue3)}
+.scene-btn.active{border-color:var(--navy);background:var(--navy);color:#fff}
+.scene-btn .sb-name{font-size:12px;font-weight:700}
+.scene-btn .sb-sub{font-size:10px;opacity:.7;margin-top:1px}
+
+/* PONDERADA BOX */
+.pond-box{background:var(--blue3);border:1.5px solid var(--blue2);border-radius:9px;padding:10px 13px;margin-top:9px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.pond-box .pb-lbl{font-size:11px;color:var(--navy2);font-weight:600}
+.pond-nums{display:flex;gap:16px;flex-wrap:wrap}
+.pond-item{text-align:center}
+.pond-item .pn-val{font-family:var(--mono);font-weight:700;font-size:14px;color:var(--navy)}
+.pond-item .pn-lbl{font-size:9px;color:var(--gray2);margin-top:1px}
+
+/* BADGES */
+.badge{display:inline-block;border-radius:5px;padding:2px 7px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.badge.dado{background:var(--blue3);color:var(--navy2)}
+.badge.tecnica{background:var(--purple2);color:var(--purple)}
+.badge.politica{background:var(--green2);color:var(--green)}
+.badge.orc{background:var(--amber2);color:var(--amber)}
+.badge.terr{background:var(--teal2);color:var(--teal)}
+.badge.demo{background:#fce7f3;color:#9d174d}
+
+/* BUTTONS */
+.btn{border:0;background:var(--navy);color:#fff;border-radius:8px;padding:8px 13px;font-weight:700;font-size:12px;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.87}
+.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--border2)}
+.btn.sm{padding:5px 9px;font-size:11px}
+.btn.orange{background:var(--orange)}
+.btn.green{background:var(--green)}
+.btn-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;align-items:center}
+
+/* DEMO TABLE */
+.demo-tbl{border:1px solid var(--border);border-radius:9px;overflow:hidden;margin-top:8px}
+.demo-tbl th{font-size:9px}
+.demo-tbl td{font-size:11px}
+
+/* FINANCING */
+.fin-cols{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+@media(max-width:740px){.fin-cols{grid-template-columns:1fr}}
+.fin-col{background:#fff;border:1px solid var(--border);border-radius:10px;padding:13px}
+.fc-title{font-weight:700;color:var(--navy);font-size:12.5px;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+
+/* WARN */
+.warn{display:none;background:var(--amber2);border:1px solid var(--amber3);color:var(--amber);padding:7px 10px;border-radius:8px;font-size:11.5px;margin:7px 0}
+.warn.show{display:block}
+
+/* TOOLTIP */
+.tip{position:relative;display:inline-flex;width:13px;height:13px;border-radius:50%;background:var(--gray2);color:#fff;font-size:9px;font-weight:700;align-items:center;justify-content:center;cursor:help;flex-shrink:0;margin-left:3px}
+.tip:hover .tip-box{display:block}
+.tip-box{display:none;position:absolute;left:16px;top:-4px;z-index:400;width:260px;background:#1f2430;color:#fff;padding:8px 10px;border-radius:7px;font-size:11px;font-weight:400;line-height:1.55;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.tip-box::before{content:"";position:absolute;left:-5px;top:10px;border:5px solid transparent;border-right-color:#1f2430;border-left:0}
+
+/* SECTION LABEL */
+.slbl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--gray2);margin:13px 0 7px}
+.slbl:first-child{margin-top:0}
+
+/* RADIO GROUP */
+.rgrp{display:flex;gap:6px;flex-wrap:wrap}
+.ropt{border:1.5px solid var(--border2);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--gray);transition:.15s;background:#fff}
+.ropt.sel{border-color:var(--navy);background:var(--navy);color:#fff}
+.ropt:hover:not(.sel){border-color:var(--navy2);color:var(--navy)}
+
+/* COMP TABLE */
+.comp-table td input{width:65px}
+/* ADD-ON v12: alertas, estratégia sugerida, modal */
+.alert-box{border-radius:10px;padding:9px 11px;margin:7px 0;font-size:12px;line-height:1.45;border:1px solid var(--border)}
+.alert-box.crit{background:var(--red2);border-color:#efb0aa;color:var(--red)}
+.alert-box.warn{background:var(--amber2);border-color:#f3d977;color:var(--amber)}
+.alert-box.info{background:var(--blue3);border-color:var(--blue2);color:var(--navy2)}
+.strategy-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+@media(max-width:1100px){.strategy-cards{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.strategy-cards{grid-template-columns:1fr}}
+.strategy-card{border:1px solid var(--border);border-radius:12px;background:#fff;overflow:hidden;box-shadow:var(--shadow)}
+.strategy-card .sc-head{padding:11px 12px;background:var(--surface);border-bottom:1px solid var(--border);font-weight:800;color:var(--navy)}
+.strategy-card .sc-body{padding:12px}.sc-num{font-family:var(--mono);font-weight:800;font-size:20px;color:#111}.sc-mini{font-size:10.5px;color:var(--gray2);margin-top:2px}
+.modal{display:none;position:fixed;z-index:300;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}.modal-box{background:#fff;border-radius:16px;max-width:820px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}.modal-head{padding:14px 18px;background:var(--navy);color:#fff;font-weight:800}.modal-body{padding:16px;max-height:70vh;overflow:auto}.modal-foot{padding:12px 16px;background:var(--surface);display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border)}
+.badge-pill{display:inline-flex;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:800;background:#eee;color:var(--gray);white-space:nowrap}.badge-pill.ok{background:var(--green2);color:var(--green)}.badge-pill.warn{background:var(--amber2);color:var(--amber)}.badge-pill.info{background:var(--blue3);color:var(--navy2)}
+.qdetail-table table{min-width:1120px}
+.qdetail-table input[type=number]{width:76px}
+
+
+/* =========================================================
+   RESPONSIVIDADE MOBILE v12.1
+   Mantém a lógica e as abas originais, ajustando apenas a UI
+   para uso confortável em celulares.
+   ========================================================= */
+@media (max-width: 680px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden;font-size:14px;-webkit-text-size-adjust:100%}
+  body{line-height:1.48}
+
+  /* Topo: deixa de ocupar a tela inteira como sticky em celular */
+  .topbar{position:relative;top:auto;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+  .topbar-inner{display:flex;flex-direction:column;min-height:0}
+  .brand{min-width:0;width:100%;padding:12px 14px;border-right:0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .brand-name{font-size:19px}
+  .brand-sub{font-size:10.5px}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .kpi{min-width:0;padding:9px 10px;border-right:1px solid rgba(255,255,255,.09);border-bottom:1px solid rgba(255,255,255,.09)}
+  .kpi:nth-child(2n){border-right:0}
+  .kpi-lbl{font-size:8.5px;letter-spacing:.10em}
+  .kpi-val{font-size:16.5px;line-height:1.12;word-break:break-word}
+  .kpi-sub{font-size:9.5px;line-height:1.2}
+  .demo-badge{width:100%;border-left:0;border-top:1px solid rgba(255,255,255,.1);padding:8px 12px}
+
+  /* Abas: navegação horizontal com toque, sem quebrar layout */
+  .tabs{position:sticky;top:0;z-index:90;padding:0 8px;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;border-bottom:1px solid var(--border2)}
+  .tabs::-webkit-scrollbar{height:3px}
+  .tabs::-webkit-scrollbar-thumb{background:rgba(0,0,0,.25);border-radius:999px}
+  .tab{flex:0 0 auto;scroll-snap-align:start;padding:11px 12px;font-size:10.5px;letter-spacing:.02em;min-height:42px}
+
+  /* Páginas e blocos */
+  .page{padding:12px 10px 30px;max-width:100%}
+  .grid2{grid-template-columns:1fr!important;gap:12px}
+  .sticky{position:static!important;top:auto!important}
+  .block{border-radius:12px;margin-bottom:12px}
+  .block-head{padding:10px 11px;align-items:flex-start}
+  .step{width:25px;height:25px;font-size:11px;margin-top:1px}
+  .block-title{font-size:13.2px;line-height:1.25}
+  .block-sub{font-size:10.5px;line-height:1.35}
+  .block-body{padding:11px}
+  .note{font-size:12.2px;padding:9px 10px;margin-bottom:9px}
+
+  /* Campos: 1 coluna e alvos de toque maiores */
+  .fields,.f2,.f3,.f4{grid-template-columns:1fr!important;gap:8px}
+  .field>label{font-size:10px;margin-bottom:4px}
+  input[type=number],input[type=text],select{min-height:40px;padding:8px 9px;font-size:13px;border-radius:8px}
+  td input[type=number]{min-height:34px;width:76px}
+
+  /* Métricas */
+  .mrow{gap:8px;margin-top:9px}
+  .m2,.m3,.m4{grid-template-columns:1fr 1fr!important}
+  .metric{padding:10px;border-radius:10px}
+  .m-lbl{font-size:8.8px;letter-spacing:.09em}
+  .m-val{font-size:18px;line-height:1.12}
+  .metric.navy .m-val,.metric.orange .m-val,.metric.green .m-val{font-size:20px}
+  .m-sub{font-size:9.7px;line-height:1.25}
+
+  /* Tabelas: rolagem lateral clara, sem estourar a tela */
+  .tw,.demo-tbl,.qdetail-table{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
+  table{min-width:620px}
+  .qdetail-table table{min-width:1040px}
+  th{font-size:8.8px;padding:7px 8px;white-space:nowrap}
+  td{font-size:11.8px;padding:7px 8px}
+  .nr{white-space:nowrap}
+  .src-tag{font-size:9.6px}
+
+  /* Botões: melhor toque em celular */
+  .btn{min-height:40px;padding:9px 12px;font-size:12.2px;border-radius:9px}
+  .btn.sm{min-height:34px;padding:7px 9px;font-size:11.5px}
+  .btn-row{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin-top:9px}
+  .btn-row .btn{width:100%}
+
+  /* Linhas e resumos */
+  .rw{font-size:11.8px;gap:8px;align-items:flex-start}
+  .rv{white-space:nowrap}
+  .qsummary{border-radius:10px}
+  .qs-row{display:grid!important;grid-template-columns:1fr auto!important;gap:4px 8px;align-items:start}
+  .qs-row span:nth-child(n+3){font-size:10.8px;color:var(--gray2)}
+  .qs-total{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
+
+  /* Acordeões */
+  .acc{border-radius:10px}
+  .acc-head{padding:11px 12px;font-size:12.2px}
+  .acc-body{padding:11px}
+
+  /* Estratégia sugerida */
+  .strategy-cards{grid-template-columns:1fr!important;gap:9px}
+  .strategy-card .sc-head{padding:10px 11px}
+  .strategy-card .sc-body{padding:11px}
+  .sc-num{font-size:19px}
+  .sc-mini{font-size:10.3px}
+  .alert-box{font-size:11.8px;padding:8px 10px}
+
+  /* Modal em formato bottom sheet */
+  .modal{padding:0;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5)}
+  .modal-box{width:100%;max-width:100%;max-height:94vh;border-radius:16px 16px 0 0}
+  .modal-head{padding:13px 14px;font-size:13.5px}
+  .modal-body{padding:12px;max-height:70vh;overflow:auto}
+  .modal-foot{display:flex;flex-direction:column-reverse;align-items:stretch;gap:7px;padding:11px 12px}
+  .modal-foot .btn{width:100%}
+
+  /* Tooltips e badges */
+  .tip-box{position:fixed;left:12px!important;right:12px!important;top:auto!important;bottom:18px;width:auto;max-width:none;z-index:500}
+  .tip-box::before{display:none}
+  .badge-pill,.badge{white-space:normal;line-height:1.25}
+}
+
+@media (max-width: 430px){
+  .page{padding-left:8px;padding-right:8px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi{padding:8px 8px}
+  .kpi-val{font-size:15px}
+  .kpi-sub{display:none}
+  .tab{padding:10px 10px;font-size:10px}
+  .m2,.m3,.m4{grid-template-columns:1fr!important}
+  table{min-width:660px}
+  .qdetail-table table{min-width:1080px}
+  .metric.navy .m-val,.metric.orange .m-val,.metric.green .m-val,.m-val{font-size:18.5px}
+}
+
+@media (min-width: 681px) and (max-width: 1100px){
+  .topbar-inner{flex-wrap:wrap}
+  .brand{min-width:210px}
+  .demo-badge{display:none}
+}
+
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-name">Simulador ETI v12</div>
+      <div class="brand-sub">MEC · SASE · Expansão do Tempo Integral</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-lbl">Lacuna 2036</div><div class="kpi-val" id="kpiGap">—</div><div class="kpi-sub">novas matrículas ETI</div></div>
+      <div class="kpi"><div class="kpi-lbl">Investimento de capital</div><div class="kpi-val" id="kpiCap">—</div><div class="kpi-sub">implantação 2026–2036</div></div>
+      <div class="kpi"><div class="kpi-lbl">Custeio anual</div><div class="kpi-val" id="kpiOpex">—</div><div class="kpi-sub">na meta plena</div></div>
+      <div class="kpi"><div class="kpi-lbl">Capital sem fonte</div><div class="kpi-val" id="kpiCapGap">—</div><div class="kpi-sub">após fontes informadas</div></div>
+    </div>
+    <div class="demo-badge">
+      <div>
+        <div class="db-lbl">Projeção demográfica</div>
+        <div class="db-val" id="demoBadge">IBGE por etapa</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<nav class="tabs">
+  <button class="tab active" data-page="sim">Simulação</button>
+  <button class="tab" data-page="timeline">Plano anual 2026–2036</button>
+  <button class="tab" data-page="qual">Qualificação de infraestrutura</button>
+  <button class="tab" data-page="strategy">Estratégia Sugerida</button>
+  <button class="tab" data-page="fund">Financiamento e gaps</button>
+  <button class="tab" data-page="prem">Premissas e rastreabilidade</button>
+</nav>
+
+<!-- ═══════════ ABA 1: SIMULAÇÃO ═══════════ -->
+<section id="sim" class="page active">
+<div class="grid2">
+<main>
+
+<!-- BLOCO 1: LACUNA -->
+<div class="block">
+  <div class="block-head"><div class="step">1</div>
+    <div><div class="block-title">Lacuna da meta</div>
+    <div class="block-sub">Novas matrículas ETI necessárias — calculadas por etapa com fatores IBGE</div></div>
+  </div>
+  <div class="block-body">
+    <div class="note info"><strong>Base:</strong> Censo Escolar 2025 (Inep, fev. 2026) — rede pública: 36,8 milhões de matrículas · 25,8% em tempo integral ≈ 9,5 milhões. Projeção demográfica: IBGE Revisão 2024, por faixa etária escolar.</div>
+
+    <div class="fields f3">
+      <div class="field"><label>Base pública atual (milhões)<span class="tip">?<span class="tip-box">Total de matrículas da rede pública. Fonte: Censo Escolar 2025.</span></span></label>
+        <input type="number" id="f_basePub" value="36.8" step="0.1" min="1">
+        <div class="src">Censo Escolar 2025 · Inep</div></div>
+      <div class="field"><label>ETI atual (milhões)</label>
+        <input type="number" id="f_baseEti" value="9.5" step="0.1" min="0">
+        <div class="src">25,8% × 36,8M · Censo 2025</div></div>
+      <div class="field"><label>Meta ETI 2036 (%)</label>
+        <input type="number" id="f_meta36" value="50" step="1" min="0" max="100">
+        <div class="src">Meta 6 · PNE 2026–2036</div></div>
+      <div class="field"><label>Meta ETI 2050 (%)</label>
+        <input type="number" id="f_meta50" value="100" step="1" min="0" max="100">
+        <div class="src">Premissa programática</div></div>
+    </div>
+
+    <!-- MÓDULO DEMOGRÁFICO -->
+    <div class="slbl" style="margin-top:12px">Projeção demográfica da demanda escolar</div>
+    <div class="rgrp" id="demoModeGrp">
+      <div class="ropt sel" data-val="ibge" onclick="setDemoMode('ibge',this)">
+        <div>IBGE por etapa <span class="badge demo">Recomendado</span></div>
+        <div style="font-size:10px;color:inherit;opacity:.75;margin-top:1px">Revisão 2024, faixa etária escolar</div>
+      </div>
+      <div class="ropt" data-val="none" onclick="setDemoMode('none',this)">Sem ajuste</div>
+      <div class="ropt" data-val="manual" onclick="setDemoMode('manual',this)">Manual por etapa</div>
+    </div>
+
+    <div id="demoNote" class="note surface" style="margin-top:8px;font-size:11.5px">
+      <strong>Nota metodológica:</strong> O ajuste usa as Projeções da População do IBGE, Revisão 2024, por idade simples. A queda recente de matrículas no Censo não é usada como proxy, pois pode refletir migração entre redes, EJA, correção de fluxo, busca ativa e evasão. Os fatores são aplicados por etapa escolar.
+    </div>
+
+    <div id="demoManualBox" style="display:none;margin-top:8px">
+      <div class="note info" style="font-size:11.5px">Informe a <strong>queda percentual projetada</strong>. O simulador converte internamente para fator: fator = 1 − queda/100.</div>
+      <div class="fields f4">
+        <div class="field"><label>Queda Ed. Infantil 2036 (%)</label><input type="number" id="f_drop_ei36" value="15.9" step="0.1" min="-100" max="90"></div>
+        <div class="field"><label>Queda Anos Iniciais 2036 (%)</label><input type="number" id="f_drop_ai36" value="20.6" step="0.1" min="-100" max="90"></div>
+        <div class="field"><label>Queda Anos Finais 2036 (%)</label><input type="number" id="f_drop_af36" value="14.2" step="0.1" min="-100" max="90"></div>
+        <div class="field"><label>Queda Ens. Médio 2036 (%)</label><input type="number" id="f_drop_em36" value="5.5" step="0.1" min="-100" max="90"></div>
+        <div class="field"><label>Queda Ed. Infantil 2050 (%)</label><input type="number" id="f_drop_ei50" value="26.0" step="0.1" min="-100" max="90"></div>
+        <div class="field"><label>Queda Anos Iniciais 2050 (%)</label><input type="number" id="f_drop_ai50" value="31.1" step="0.1" min="-100" max="90"></div>
+        <div class="field"><label>Queda Anos Finais 2050 (%)</label><input type="number" id="f_drop_af50" value="28.4" step="0.1" min="-100" max="90"></div>
+        <div class="field"><label>Queda Ens. Médio 2050 (%)</label><input type="number" id="f_drop_em50" value="26.5" step="0.1" min="-100" max="90"></div>
+      </div>
+    </div>
+
+    <div class="acc">
+      <div class="acc-head">Ver base demográfica IBGE (Revisão 2024) <span class="acc-arrow">▸</span></div>
+      <div class="acc-body">
+        <div class="tw demo-tbl">
+          <table><thead><tr><th>Etapa</th><th>Faixas IBGE</th><th class="nr">Pop. 2025</th><th class="nr">Pop. 2036</th><th class="nr">Queda 2036</th><th class="nr">Pop. 2050</th><th class="nr">Queda 2050</th><th class="nr">Var. 2025–36</th><th class="nr">Var. 2025–50</th></tr></thead>
+          <tbody>
+            <tr><td>Ed. Infantil</td><td>0–5 anos</td><td class="nr">15.433.157</td><td class="nr">12.984.241</td><td class="nr" style="color:var(--red)">−15,9%</td><td class="nr">11.414.070</td><td class="nr" style="color:var(--red)">−26,0%</td><td class="nr" style="color:var(--red)">−15,9%</td><td class="nr" style="color:var(--red)">−26,0%</td></tr>
+            <tr><td>Anos Iniciais EF</td><td>6–10 anos</td><td class="nr">14.529.076</td><td class="nr">11.530.337</td><td class="nr" style="color:var(--red)">−20,6%</td><td class="nr">10.007.501</td><td class="nr" style="color:var(--red)">−31,1%</td><td class="nr" style="color:var(--red)">−20,6%</td><td class="nr" style="color:var(--red)">−31,1%</td></tr>
+            <tr><td>Anos Finais EF</td><td>11–14 anos</td><td class="nr">11.621.809</td><td class="nr">9.968.800</td><td class="nr" style="color:var(--red)">−14,2%</td><td class="nr">8.321.728</td><td class="nr" style="color:var(--red)">−28,4%</td><td class="nr" style="color:var(--red)">−14,2%</td><td class="nr" style="color:var(--red)">−28,4%</td></tr>
+            <tr><td>Ensino Médio</td><td>15–17 anos</td><td class="nr">8.754.302</td><td class="nr">8.274.125</td><td class="nr" style="color:var(--red)">−5,5%</td><td class="nr">6.434.336</td><td class="nr" style="color:var(--red)">−26,5%</td><td class="nr" style="color:var(--red)">−5,5%</td><td class="nr" style="color:var(--red)">−26,5%</td></tr>
+            <tr style="background:#f2f0ec;font-weight:700"><td>Total 0–17</td><td></td><td class="nr">50.338.344</td><td class="nr">42.757.503</td><td class="nr" style="color:var(--red)">−15,1%</td><td class="nr">36.177.635</td><td class="nr" style="color:var(--red)">−28,1%</td><td class="nr" style="color:var(--red)">−15,1%</td><td class="nr" style="color:var(--red)">−28,1%</td></tr>
+          </tbody></table>
+        </div>
+        <div class="note surface" style="margin-top:8px;font-size:11px">Fonte: IBGE, Projeções da População, Revisão 2024. Brasil, ambos os sexos. Anos de referência: 2025, 2036 e 2050. <strong>O ensino médio cai apenas −5,5% até 2036, enquanto os anos iniciais caem −20,6%.</strong> Usar queda única distorce a distribuição da lacuna por etapa.</div>
+      </div>
+    </div>
+
+    <!-- Distribuição por etapa -->
+    <div class="slbl">Distribuição das matrículas públicas por etapa</div>
+    <div class="note amber" style="font-size:11.5px">Valores iniciais são premissas programáticas editáveis. <strong>Não derivados automaticamente do Censo</strong> — ajuste conforme diagnóstico da rede.</div>
+    <div class="tw" style="margin-bottom:4px">
+      <table><thead><tr>
+        <th>Etapa</th><th class="nr">% digitado pelo usuário</th><th class="nr">% usado no cálculo</th>
+        <th class="nr">Matrículas 2025</th><th class="nr">Base projetada 2036</th><th class="nr">ETI necessária 2036</th><th class="nr">Lacuna 2036</th>
+      </tr></thead>
+      <tbody id="stageTbody"></tbody></table>
+    </div>
+    <div id="warnStage" class="warn">A soma das participações por etapa não é 100%. O painel normaliza proporcionalmente.</div>
+    <div class="note surface" style="font-size:11.5px">Quando a soma digitada for diferente de 100%, o simulador normaliza os percentuais para manter a distribuição consistente entre etapas. O campo “% usado no cálculo” mostra o valor efetivamente aplicado. <span id="normStageBadge" class="badge-pill ok">Sem normalização</span></div>
+    <div class="btn-row">
+      <button class="btn sm ghost" onclick="normalizeStages()">Normalizar para 100%</button>
+      <span id="stageSumInfo" style="font-size:11.5px;color:var(--gray)"></span>
+    </div>
+
+    <div class="mrow m4" style="margin-top:12px">
+      <div class="metric"><div class="m-lbl">ETI atual</div><div class="m-val" id="mCurPct">—</div><div class="m-sub">% da base pública</div></div>
+      <div class="metric"><div class="m-lbl">Base projetada 2036</div><div class="m-val" id="mPub36">—</div><div class="m-sub">com ajuste demográfico</div></div>
+      <div class="metric"><div class="m-lbl">ETI necessária 2036</div><div class="m-val" id="mNeed36">—</div><div class="m-sub">meta × base projetada</div></div>
+      <div class="metric navy"><div class="m-lbl">Lacuna 2036</div><div class="m-val" id="mGap36">—</div><div class="m-sub">novas matrículas ETI</div></div>
+    </div>
+    <div id="demoCompare" class="note surface" style="margin-top:8px;font-size:11.5px"></div>
+  </div>
+</div>
+
+<!-- BLOCO 2: ESTRATÉGIA DE MATRÍCULAS -->
+<div class="block">
+  <div class="block-head"><div class="step or">2</div>
+    <div><div class="block-title">Como as matrículas serão criadas</div>
+    <div class="block-sub">Três estratégias físicas — sem confundir com qualificação de infraestrutura</div></div>
+  </div>
+  <div class="block-body">
+    <div class="note surface"><strong>Distinção conceitual:</strong> estas três estratégias criam vagas. A qualificação da infraestrutura (acessibilidade, salubridade, pedagógica, alimentação) é custo separado — ver bloco 4.</div>
+
+    <div class="slbl">Cenários sugeridos</div>
+    <div class="scene-btns" id="stratSceneBtns">
+      <button class="scene-btn" onclick="applyStratScene('capital')">
+        <div class="sb-name">💰 Menor capital</div>
+        <div class="sb-sub">Reorg. 45% · Amp. 40% · Nova 15%</div>
+      </button>
+      <button class="scene-btn active" onclick="applyStratScene('equilibrado')">
+        <div class="sb-name">⚖️ Equilibrado</div>
+        <div class="sb-sub">Reorg. 30% · Amp. 40% · Nova 30%</div>
+      </button>
+      <button class="scene-btn" onclick="applyStratScene('expansao')">
+        <div class="sb-name">🏗️ Expansão estrutural</div>
+        <div class="sb-sub">Reorg. 20% · Amp. 30% · Nova 50%</div>
+      </button>
+    </div>
+    <div class="note info" style="font-size:11px">Cenário equilibrado é o padrão do simulador. <strong>Menor capital</strong>: indicado quando há capacidade instalada e salas ociosas. <strong>Expansão estrutural</strong>: indicado para territórios periféricos, expansão urbana e déficit de prédios.</div>
+
+    <div id="warnStrat" class="warn"></div>
+    <div class="tw">
+      <table><thead><tr>
+        <th style="min-width:180px">Estratégia</th><th>O que cria</th>
+        <th class="nr">% informado</th><th class="nr">% usado</th>
+        <th class="nr">Matrículas</th><th class="nr">Unidades</th><th class="nr">Custo base</th>
+      </tr></thead>
+      <tbody id="stratTbody"></tbody></table>
+    </div>
+    <div class="btn-row"><button class="btn sm ghost" onclick="normalizeStrats()">Normalizar para 100%</button>
+    <span id="stratSumInfo" style="font-size:11.5px;color:var(--gray)"></span></div>
+
+    <!-- TIPOLOGIAS -->
+    <div class="acc open" style="margin-top:10px">
+      <div class="acc-head">Tipologias das escolas novas <span class="acc-arrow">▸</span></div>
+      <div class="acc-body">
+        <div class="note surface" style="font-size:11.5px;margin-bottom:9px">Incide apenas sobre a parcela de escolas novas. Distribuição inicial é premissa editável do cenário equilibrado — não é dado oficial do Censo.</div>
+        <div class="slbl">Cenários de tipologia</div>
+        <div class="scene-btns" id="sizeSceneBtns">
+          <button class="scene-btn" onclick="applySizeScene('eficiencia')">
+            <div class="sb-name">📏 Eficiência de escala</div>
+            <div class="sb-sub">Pequena 20% · Média 40% · Grande 40%</div>
+          </button>
+          <button class="scene-btn active" onclick="applySizeScene('equilibrado')">
+            <div class="sb-name">⚖️ Equilibrado</div>
+            <div class="sb-sub">Pequena 10% · Média 50% · Grande 40%</div>
+          </button>
+          <button class="scene-btn" onclick="applySizeScene('territorial')">
+            <div class="sb-name">🗺️ Territorial</div>
+            <div class="sb-sub">Pequena 35% · Média 45% · Grande 20%</div>
+          </button>
+        </div>
+        <div id="warnSize" class="warn"></div>
+        <div class="tw">
+          <table><thead><tr>
+            <th>Porte</th><th>Referência</th>
+            <th class="nr">% (inf.)</th><th class="nr">% (usado)</th>
+            <th class="nr">Cap. (mat.)</th><th class="nr">Salas/esc.</th>
+            <th class="nr">Escolas</th><th class="nr" style="min-width:110px">Custo unit. (R$ M)</th><th class="nr">Custo total</th>
+          </tr></thead>
+          <tbody id="sizeTbody"></tbody></table>
+        </div>
+        <div class="pond-box" id="pondBox">
+          <div class="pb-lbl">Resultado das tipologias</div>
+          <div class="pond-nums">
+            <div class="pond-item"><div class="pn-val" id="pondCap">—</div><div class="pn-lbl">cap. média pond. (mat./esc.)</div></div>
+            <div class="pond-item"><div class="pn-val" id="pondEsc">—</div><div class="pn-lbl">escolas novas</div></div>
+            <div class="pond-item"><div class="pn-val" id="pondSalas">—</div><div class="pn-lbl">salas novas</div></div>
+            <div class="pond-item"><div class="pn-val" id="pondRitmo">—</div><div class="pn-lbl">escolas/ano necessárias</div></div>
+          </div>
+        </div>
+        <div class="btn-row"><button class="btn sm ghost" onclick="normalizeSizes()">Normalizar para 100%</button></div>
+      </div>
+    </div>
+
+    <!-- AMPLIAÇÃO -->
+    <div class="acc" style="margin-top:8px">
+      <div class="acc-head">Detalhe das ampliações <span class="acc-arrow">▸</span></div>
+      <div class="acc-body">
+        <div class="fields f3">
+          <div class="field"><label>Salas novas por escola</label>
+            <input type="number" id="f_ampSalas" value="2" step="1" min="1">
+            <div class="src">Premissa técnica</div></div>
+          <div class="field"><label>Matrículas por sala (ETI)</label>
+            <input type="number" id="f_ampMatSala" value="30" step="1" min="10">
+            <div class="src">Padrão nacional ETI</div></div>
+          <div class="field"><label>Custo por sala nova (R$ mil)</label>
+            <input type="number" id="f_ampCostSala" value="450" step="50" min="50">
+            <div class="src">FNDE/PAR 2025</div></div>
+        </div>
+        <div class="mrow m3" style="margin-top:10px">
+          <div class="metric"><div class="m-lbl">Escolas ampliadas</div><div class="m-val" id="mAmpUnits">—</div></div>
+          <div class="metric"><div class="m-lbl">Salas novas (amp.)</div><div class="m-val" id="mAmpSalas">—</div></div>
+          <div class="metric"><div class="m-lbl">Custo ampliações</div><div class="m-val" id="mAmpCost">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPONENTES DAS ESCOLAS NOVAS -->
+    <div class="acc" style="margin-top:8px">
+      <div class="acc-head">Componentes das escolas novas (% de cobertura editável) <span class="acc-arrow">▸</span></div>
+      <div class="acc-body">
+        <div class="note surface" style="font-size:11.5px;margin-bottom:8px">Percentual de escolas novas que recebem cada componente. Custo unitário editável. Fonte: NT 20/SASE + FNDE.</div>
+        <div class="tw comp-table">
+          <table><thead><tr><th>Componente</th><th class="nr">% escolas</th><th class="nr">Custo unit. (R$ mil)</th><th class="nr">Qtd.</th><th class="nr">Subtotal</th></tr></thead>
+          <tbody id="compTbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BLOCO 3: ENTREGAS FÍSICAS -->
+<div class="block">
+  <div class="block-head"><div class="step bl">3</div>
+    <div><div class="block-title">Entregas físicas 2036</div>
+    <div class="block-sub">O que será construído, ampliado ou reorganizado</div></div>
+  </div>
+  <div class="block-body">
+    <div class="dgrid" id="deliverGrid"></div>
+    <div class="note surface" style="font-size:11.5px">
+      <strong>Ritmo necessário:</strong> <span id="ritmoText">—</span><br>
+      Para referência: o PAR/FNDE concluiu entre 300 e 600 escolas/ano nos melhores exercícios.
+    </div>
+  </div>
+</div>
+
+<!-- BLOCO 4: QUALIFICAÇÃO — RESUMO -->
+<div class="block">
+  <div class="block-head"><div class="step pu">4</div>
+    <div><div class="block-title">Qualificação da infraestrutura das escolas existentes</div>
+    <div class="block-sub">Custo adicional — não cria matrículas, melhora a condição de oferta</div></div>
+  </div>
+  <div class="block-body">
+    <div class="note amber"><strong>Este custo não está no bloco 2.</strong> É investimento paralelo e adicional nas escolas que ofertarão ETI por reorganização ou ampliação. Referência: NT 20/SASE — 97,9% das escolas com 150+ matrículas têm déficit em ao menos um dos nove itens analisados.</div>
+    <div class="fields f2" style="margin-bottom:12px">
+      <div class="field"><label>Escolas existentes a qualificar</label>
+        <input type="number" id="f_qualEsc" value="0" step="100" min="0">
+        <div class="src">Reorganizadas + ampliadas (atualiza automaticamente)</div></div>
+      <div class="field"><label>Cobertura geral do programa (%)</label>
+        <input type="number" id="f_qualCob" value="70" step="5" min="0" max="100">
+        <div class="src">Premissa programática</div></div>
+    </div>
+    <div class="qsummary" id="qualSummary1"></div>
+    <div class="note surface" style="margin-top:10px;font-size:11.5px">Para editar percentuais e custos unitários por camada, use a aba <strong>Qualificação de infraestrutura</strong>.</div>
+    <div class="btn-row">
+      <button class="btn sm orange" onclick="switchTab('qual')">Editar qualificação detalhada →</button>
+    </div>
+  </div>
+</div>
+
+<!-- BLOCO 5: CUSTO E GAP -->
+<div class="block">
+  <div class="block-head"><div class="step gr">5</div>
+    <div><div class="block-title">Custo total e gap de financiamento</div>
+    <div class="block-sub">Capital, custeio e diferença em relação às fontes disponíveis</div></div>
+  </div>
+  <div class="block-body">
+    <div class="fields f2" style="margin-bottom:12px">
+      <div class="field"><label>Fontes de capital (R$ bilhões)</label>
+        <input type="number" id="f_capSrc" value="0" step="1" min="0">
+        <div class="src">VAAT + FNDE/PAR + PAC + emendas</div></div>
+      <div class="field"><label>Fontes de custeio (R$ bi/ano)</label>
+        <input type="number" id="f_opexSrc" value="0" step="0.5" min="0">
+        <div class="src">Fundeb ETI + PNAE + outras</div></div>
+    </div>
+    <div class="rcard blue">
+      <div class="rc-lbl">Capital total de implantação (2026–2036)</div>
+      <div class="rc-val" id="rcCap">—</div>
+      <div class="rc-sub">Escolas novas + ampliações + regional</div>
+      <div class="divider">
+        <div class="rw"><span>Escolas novas</span><span class="rv" id="rCapNova">—</span></div>
+        <div class="rw"><span>Ampliações</span><span class="rv" id="rCapAmp">—</span></div>
+        <div class="rw"><span>Adicional regional</span><span class="rv" id="rCapReg">—</span></div>
+        <div class="rw"><span>Qualificação de infraestrutura</span><span class="rv" id="rCapQual">—</span></div>
+        <div class="rw" style="font-weight:700"><span>Total capital + qualificação</span><span class="rv" id="rCapTotal">—</span></div>
+        <div class="rw"><span>Desembolso médio anual</span><span class="rv" id="rCapAnual">—</span></div>
+      </div>
+    </div>
+    <div class="rcard orange">
+      <div class="rc-lbl">Custeio operacional anual incremental (meta plena)</div>
+      <div class="rc-val" id="rcOpex">—</div>
+      <div class="divider">
+        <div class="rw"><span>Pessoal docente incremental</span><span class="rv" id="rOpTeach">—</span></div>
+        <div class="rw"><span>Equipe de apoio</span><span class="rv" id="rOpSupport">—</span></div>
+        <div class="rw"><span>Alimentação escolar</span><span class="rv" id="rOpFood">—</span></div>
+        <div class="rw"><span>Energia, material, gestão, formação</span><span class="rv" id="rOpOther">—</span></div>
+      </div>
+    </div>
+    <div id="gapCapInd" class="gap-ind"></div>
+    <div id="gapOpexInd" class="gap-ind" style="margin-top:6px"></div>
+
+    <div class="acc" style="margin-top:11px">
+      <div class="acc-head">Parâmetros de custeio operacional <span class="acc-arrow">▸</span></div>
+      <div class="acc-body">
+        <div class="fields f3">
+          <div class="field"><label>Pessoal docente (R$/al/ano)</label><input type="number" id="f_pTeach" value="7200" step="100"><div class="src">Piso projetado + encargos 70%</div></div>
+          <div class="field"><label>Equipe de apoio (R$/al/ano)</label><input type="number" id="f_pSupport" value="1800" step="100"><div class="src">Premissa técnica</div></div>
+          <div class="field"><label>Alimentação (R$/al/ano)</label><input type="number" id="f_pFood" value="2800" step="100"><div class="src">2 ref/dia × R$7 × 200 dias</div></div>
+          <div class="field"><label>Material pedagógico (R$/al/ano)</label><input type="number" id="f_pMaterial" value="500" step="50"><div class="src">PNLD + residual eletivas</div></div>
+          <div class="field"><label>Energia e água (R$/al/ano)</label><input type="number" id="f_pEnergy" value="280" step="50"><div class="src">ETI ≈ 2× consumo parcial</div></div>
+          <div class="field"><label>Gestão e formação (R$/al/ano)</label><input type="number" id="f_pMgmt" value="400" step="50"><div class="src">Formação + monitoramento</div></div>
+        </div>
+        <div class="fields f2" style="margin-top:9px">
+          <div class="field"><label>Fator regional (custo elevado)</label><input type="number" id="f_regFator" value="1.20" step="0.05" min="1"><div class="src">Norte/Nordeste: +20% médio</div></div>
+          <div class="field"><label>% escolas em custo elevado</label><input type="number" id="f_regPct" value="22" step="1" min="0" max="100"><div class="src">Participação Norte+NE na lacuna</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+<aside>
+  <div class="sticky">
+    <div class="block">
+      <div class="block-head"><div class="block-title">Resumo executivo</div></div>
+      <div class="block-body" style="padding:12px">
+        <div class="rcard navy" style="margin-bottom:8px">
+          <div class="rc-lbl">Lacuna 2036</div>
+          <div class="rc-val" id="sLacuna">—</div>
+          <div class="rc-sub">novas matrículas em tempo integral</div>
+        </div>
+        <div class="slbl">Entregas físicas</div>
+        <div id="sSideDelivers"></div>
+        <div class="slbl">Financeiro</div>
+        <div id="sSideFin"></div>
+        <div class="slbl">Meta 2050</div>
+        <div class="rcard green" id="sSide2050"></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-head"><div class="block-title">Alertas de coerência</div></div>
+      <div class="block-body" style="padding:12px">
+        <div id="coherenceAlerts"></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-head"><div class="block-title">Lacuna por etapa</div></div>
+      <div class="block-body" style="padding:12px">
+        <div id="stageBreakdown"></div>
+      </div>
+    </div>
+  </div>
+</aside>
+</div>
+</section>
+
+<!-- ═══════════ ABA 2: PLANO ANUAL ═══════════ -->
+<section id="timeline" class="page">
+  <div class="block">
+    <div class="block-head"><div class="step or">→</div>
+      <div><div class="block-title">Plano anual de entregas e desembolso 2026–2036</div>
+      <div class="block-sub">Rampa linear — comparar com capacidade histórica do PAR/FNDE</div></div>
+    </div>
+    <div class="block-body">
+      <div class="note info">A rampa linear é premissa simplificadora. Programas reais têm ritmo lento nos primeiros anos (mobilização, projetos, licitações). Compare o ritmo anual necessário com a capacidade instalada do FNDE/PAR e dos estados.</div>
+      <div class="fields f2" style="margin-bottom:12px;max-width:400px">
+        <div class="field"><label>Ano de início</label><input type="number" id="f_anoIni" value="2026" min="2025" max="2030"></div>
+        <div class="field"><label>Ano-meta</label><input type="number" id="f_anoMeta" value="2036" min="2030" max="2040"></div>
+      </div>
+      <div class="tl-wrap"><table class="tl-table">
+        <thead><tr>
+          <th>Ano</th><th class="nr">Meta ETI (%)</th>
+          <th class="nr">Matrículas novas (acum.)</th>
+          <th class="nr">Matrículas novas (ano)</th>
+          <th class="nr">Escolas novas (ano)</th>
+          <th class="nr">Escolas ampliadas (ano)</th>
+          <th class="nr">Desemb. capital (R$ bi)</th>
+          <th class="nr">Custeio anual (R$ bi)</th>
+          <th class="nr">Acumulado (R$ bi)</th>
+        </tr></thead>
+        <tbody id="tlBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ ABA 3: QUALIFICAÇÃO ═══════════ -->
+<section id="qual" class="page">
+  <div class="block">
+    <div class="block-head"><div class="step pu">Q</div>
+      <div><div class="block-title">Qualificação detalhada da infraestrutura</div>
+      <div class="block-sub">Itens editáveis com base padrão: escolas sem o item no Censo Escolar 2025</div></div>
+    </div>
+    <div class="block-body">
+      <div class="note amber"><strong>Este bloco não cria matrículas.</strong> Ele estima investimentos adicionais em salubridade, acessibilidade, infraestrutura pedagógica e inclusão. A base padrão de incidência é sempre <strong>“escolas sem o item no Censo Escolar 2025”</strong>.</div>
+      <div class="fields f2" style="margin-bottom:14px">
+        <div class="field"><label>Escolas existentes a qualificar (referência)</label>
+          <input type="number" id="f_qualEsc2" value="0" step="100" min="0">
+          <div class="src">Reorganizadas + ampliadas · editável</div></div>
+        <div class="field"><label>Cobertura geral do programa (%)</label>
+          <input type="number" id="f_qualCob2" value="70" step="5" min="0" max="100">
+          <div class="src">Usada para preencher/ajustar percentuais quando necessário</div></div>
+      </div>
+      <div class="tw qdetail-table" style="margin-top:10px">
+        <table><thead><tr>
+          <th>Categoria</th><th>Item</th><th>Base padrão</th><th class="nr">Escolas sem o item</th><th class="nr">% atendimento</th><th class="nr">Qtd. atendida</th><th class="nr">Custo unit. (R$ mil)</th><th class="nr">Custo total</th><th>Fonte/observação</th>
+        </tr></thead><tbody id="qualDetailBody"></tbody></table>
+      </div>
+      <div class="acc" style="margin-top:12px">
+        <div class="acc-head">Itens opcionais <span class="acc-arrow">▸</span></div>
+        <div class="acc-body">
+          <div class="note surface" style="font-size:11.5px">Climatização, sala sensorial, sala multiuso, auditório e ambientes de convivência entram apenas quando ativados. Alguns itens não têm variável direta no Censo e podem usar quantidade manual ou base derivada explicitamente indicada.</div>
+          <div id="optionalToggles" class="btn-row"></div>
+        </div>
+      </div>
+      <div class="mrow m3" style="margin-top:14px">
+        <div class="metric navy"><div class="m-lbl">Custo total de qualificação</div><div class="m-val" id="qTotal">—</div><div class="m-sub">soma dos itens ativos</div></div>
+        <div class="metric"><div class="m-lbl">Intervenções item-escola</div><div class="m-val" id="qAtend">—</div></div>
+        <div class="metric"><div class="m-lbl">Custo médio por escola atendida</div><div class="m-val" id="qMedio">—</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ ABA 4: ESTRATÉGIA SUGERIDA ═══════════ -->
+<section id="strategy" class="page">
+  <div class="block">
+    <div class="block-head"><div class="step bl">IA</div><div><div class="block-title">Estratégia Sugerida</div><div class="block-sub">Recomendação algorítmica transparente, não destrutiva</div></div></div>
+    <div class="block-body">
+      <div class="note amber"><strong>Esta recomendação é programática</strong> e baseada em dados declaratórios do Censo Escolar 2025 e premissas editáveis. Não substitui vistoria técnica, validação local, decisão do gestor ou análise jurídica e contábil.</div>
+      <div class="fields f3">
+        <div class="field"><label>Modo de estratégia</label><select id="st_mode" onchange="setStrategyMode(this.value)"><option value="capital">Menor capital</option><option value="equilibrado" selected>Equilibrado</option><option value="estrutural">Expansão estrutural</option></select><div class="src">Preenche pesos e percentuais sugeridos</div></div>
+        <div class="field"><label>Normalizar comparação em relação a</label><select id="st_normScope" onchange="renderAll()"><option>Brasil</option><option>UF selecionada</option><option>Município selecionado</option><option>Universo filtrado no cenário atual</option></select><div class="src">Scores relativos ao universo selecionado</div></div>
+        <div class="field"><label>Prioridades adicionais</label><div style="font-size:12px"><label><input type="checkbox" id="st_prioAf" onchange="renderAll()"> Anos Finais</label><br><label><input type="checkbox" id="st_prioEm" onchange="renderAll()"> Ensino Médio</label><br><label><input type="checkbox" id="st_prioEq" onchange="renderAll()"> Equidade territorial</label></div></div>
+      </div>
+      <div class="acc" style="margin-top:12px">
+        <div class="acc-head">Pesos e limiares da recomendação <span class="acc-arrow">▸</span></div>
+        <div class="acc-body">
+          <div class="note surface" style="font-size:11.5px">Os critérios são normalizados em escala 0–100 antes da soma ponderada. Os limiares são parâmetros de planejamento e não representam regra normativa.</div>
+          <div class="fields f4">
+            <div class="field"><label>Lacuna (%)</label><input type="number" id="w_gap" value="30" step="1" onchange="renderAll()"></div>
+            <div class="field"><label>Elegibilidade (%)</label><input type="number" id="w_elig" value="20" step="1" onchange="renderAll()"></div>
+            <div class="field"><label>Qualidade ETI (%)</label><input type="number" id="w_quality" value="15" step="1" onchange="renderAll()"></div>
+            <div class="field"><label>Custo/matrícula (%)</label><input type="number" id="w_cost" value="15" step="1" onchange="renderAll()"></div>
+            <div class="field"><label>Equidade (%)</label><input type="number" id="w_equity" value="10" step="1" onchange="renderAll()"></div>
+            <div class="field"><label>Prioridade etapa (%)</label><input type="number" id="w_stage" value="5" step="1" onchange="renderAll()"></div>
+            <div class="field"><label>Risco demográfico (%)</label><input type="number" id="w_demo" value="5" step="1" onchange="renderAll()"></div>
+            <div class="field"><label>Soma dos pesos</label><div class="m-val" id="w_sum" style="font-size:18px">100%</div><button class="btn sm ghost" onclick="normalizeStrategyWeights()">Normalizar</button></div>
+          </div>
+          <div class="fields f4" style="margin-top:10px">
+            <div class="field"><label>Limiar conversão eleg.</label><input type="number" id="th_conv_elig" value="80" step="5" onchange="renderAll()"></div>
+            <div class="field"><label>Limiar conversão qualidade</label><input type="number" id="th_conv_qual" value="60" step="5" onchange="renderAll()"></div>
+            <div class="field"><label>Limiar ampliação eleg.</label><input type="number" id="th_amp_elig" value="60" step="5" onchange="renderAll()"></div>
+            <div class="field"><label>Limiar qualificação</label><input type="number" id="th_qual_elig" value="60" step="5" onchange="renderAll()"></div>
+          </div>
+        </div>
+      </div>
+      <div class="strategy-cards" id="strategyCards"></div>
+      <div class="block" style="box-shadow:none;margin-top:12px"><div class="block-head"><div class="block-title">Justificativa técnica</div></div><div class="block-body"><div id="strategyExplanation"></div></div></div>
+      <div class="acc" style="margin-top:12px"><div class="acc-head">Comparar com meu cenário <span class="acc-arrow">▸</span></div><div class="acc-body"><div class="tw"><table><thead><tr><th>Indicador</th><th class="nr">Cenário atual</th><th class="nr">Estratégia sugerida</th><th class="nr">Diferença</th></tr></thead><tbody id="strategyCompare"></tbody></table></div></div></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn orange" onclick="openApplyStrategyModal()">Aplicar recomendação</button><button class="btn ghost" onclick="exportStrategyMemory()">Exportar memória JSON</button><button class="btn ghost" onclick="undoStrategy()">Desfazer aplicação</button><button class="btn ghost" onclick="setStrategyMode('equilibrado')">Restaurar estratégia padrão</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ ABA 5: FINANCIAMENTO ═══════════ -->
+<section id="fund" class="page">
+  <div class="block">
+    <div class="block-head"><div class="step gr">R$</div>
+      <div><div class="block-title">Financiamento e fontes informadas</div>
+      <div class="block-sub">Fontes de capital e custeio separadas — diferença entre necessidade estimada e fontes informadas</div></div>
+    </div>
+    <div class="block-body">
+      <div class="note info">O simulador separa fontes de capital e custeio e emite alertas de coerência normativa, mas não certifica conformidade jurídica ou contábil. A aplicação dos recursos deve observar a legislação vigente, as regras do Fundeb, as normas da complementação VAAT e a classificação orçamentária adequada.</div>
+      <div class="fin-cols">
+        <div class="fin-col">
+          <div class="fc-title">Fontes de capital informadas</div>
+          <div class="rw"><span>Investimento de capital necessário 2026–2036</span><span class="rv" id="fNeed">—</span></div>
+          <div class="slbl" style="margin-top:10px">Fontes disponíveis (R$ bilhões)</div>
+          <div class="fields" style="gap:7px">
+            <div class="field"><label>Complementação VAAT destinada a capital</label><input type="number" id="f_fVaat" value="0" step="0.5" min="0"><div class="src">Mínimo de 15% da complementação VAAT em capital. Não confundir com Fundeb total.</div></div>
+            <div class="field"><label>FNDE / PAR</label><input type="number" id="f_fFnde" value="0" step="0.5" min="0"></div>
+            <div class="field"><label>PAC Educação</label><input type="number" id="f_fPac" value="0" step="0.5" min="0"></div>
+            <div class="field"><label>Emendas parlamentares</label><input type="number" id="f_fEmendas" value="0" step="0.5" min="0"></div>
+            <div class="field"><label>Contrapartida de capital de estados e municípios</label><input type="number" id="f_fEstad" value="0" step="0.5" min="0"></div>
+          </div>
+          <div id="fCapGapInd" class="gap-ind" style="margin-top:10px"></div>
+        </div>
+        <div class="fin-col">
+          <div class="fc-title">Fontes de custeio informadas</div>
+          <div class="rw"><span>Custeio anual recorrente na meta plena</span><span class="rv" id="fOpexNeed">—</span></div>
+          <div class="slbl" style="margin-top:10px">Fontes disponíveis (R$ bi/ano)</div>
+          <div class="fields" style="gap:7px">
+            <div class="field"><label>Ponderação Fundeb ETI</label><input type="number" id="f_fFundeb" value="0" step="0.5" min="0"><div class="src">VAAF-MIN R$5.699 × fator 1,30 × matrículas novas</div></div>
+            <div class="field"><label>PNAE incremental</label><input type="number" id="f_fPnae" value="0" step="0.2" min="0"><div class="src">R$0,64/dia × novas matrículas × 200 dias</div></div>
+            <div class="field"><label>Outras fontes de custeio</label><input type="number" id="f_fOutras" value="0" step="0.2" min="0"></div>
+          </div>
+          <div id="fOpexGapInd" class="gap-ind" style="margin-top:10px"></div>
+          <button class="btn sm ghost" style="margin-top:8px" onclick="autoFundeb()">Estimar Fundeb automaticamente</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ ABA 5: PREMISSAS ═══════════ -->
+<section id="prem" class="page">
+  <div class="block">
+    <div class="block-head"><div class="step">P</div>
+      <div><div class="block-title">Premissas e rastreabilidade — central editável</div>
+      <div class="block-sub">Todos os parâmetros do modelo, com origem e impacto</div></div>
+    </div>
+    <div class="block-body">
+      <div class="note surface">Edite qualquer valor diretamente nesta tabela. Células alteradas são destacadas. Tipos: <span class="badge dado">Dado</span> = fonte primária · <span class="badge politica">Política</span> = decisão programática · <span class="badge tecnica">Técnica</span> = estimativa metodológica · <span class="badge orc">Orçamentária</span> = premissa fiscal · <span class="badge terr">Territorial</span> = ajuste regional · <span class="badge demo">Demográfica</span> = IBGE</div>
+      <div class="tw" style="margin-top:10px">
+        <table><thead><tr><th>Parâmetro</th><th>Tipo</th><th class="nr">Padrão</th><th class="nr" style="min-width:110px">Valor atual (editável)</th><th>Unidade</th><th>Fonte</th><th>Impacto</th></tr></thead>
+        <tbody id="premTbody"></tbody></table>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn ghost" onclick="resetAll()">Restaurar todos os padrões</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="applyStrategyModal" class="modal">
+  <div class="modal-box">
+    <div class="modal-head">Aplicar estratégia sugerida?</div>
+    <div class="modal-body">
+      <div class="note amber">A recomendação só será aplicada após confirmação. O cenário atual será salvo para permitir desfazer.</div>
+      <div class="tw"><table><thead><tr><th>Campo</th><th class="nr">Atual</th><th class="nr">Sugerido</th></tr></thead><tbody id="applyDiffBody"></tbody></table></div>
+      <div id="applyImpact" class="note surface" style="margin-top:10px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" onclick="closeApplyStrategyModal()">Cancelar</button>
+      <button class="btn orange" onclick="confirmApplyStrategy()">Confirmar aplicação</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════ ESTADO CENTRAL
+const DEF = {
+  basePub:36.8, baseEti:9.5, meta36:50, meta50:100,
+  // demog
+  dem_ei36:0.8413, dem_ai36:0.7936, dem_af36:0.8578, dem_em36:0.9451,
+  dem_ei50:0.7396, dem_ai50:0.6888, dem_af50:0.7160, dem_em50:0.7350,
+  // etapas (% da base)
+  stg_ei:24, stg_ai:27, stg_af:24, stg_em:25,
+  // estratégia
+  str_reorg:30, str_amp:40, str_nova:30,
+  // ampliação
+  ampSalas:2, ampMatSala:30, ampCostSala:450,
+  // tipologias (%, cap, salas, custo R$ M)
+  sz_small_pct:10, sz_small_cap:120, sz_small_rooms:4,  sz_small_cost:4.0,
+  sz_medium_pct:50, sz_medium_cap:240, sz_medium_rooms:8, sz_medium_cost:7.5,
+  sz_large_pct:40,  sz_large_cap:360, sz_large_rooms:12, sz_large_cost:11.0,
+  // componentes (% cobertura, custo R$ mil)
+  comp_bib_pct:100, comp_bib_cost:193,
+  comp_lab_pct:100, comp_lab_cost:211,
+  comp_labci_pct:70, comp_labci_cost:211,
+  comp_refeit_pct:100, comp_refeit_cost:320,
+  comp_coz_pct:100, comp_coz_cost:459,
+  comp_quadra_pct:60, comp_quadra_cost:1585,
+  comp_multi_pct:70, comp_multi_cost:118,
+  // qualificação (% cobertura, custo unit. R$ mil)
+  qual_aces_pct:70, qual_aces_cost:85,
+  qual_salub_pct:70, qual_salub_cost:95,
+  qual_ped_pct:70,  qual_ped_cost:210,
+  qual_alim_pct:70, qual_alim_cost:320,
+  qualEsc:0, qualCob:70,
+  // custeio
+  pTeach:7200, pSupport:1800, pFood:2800, pMaterial:500, pEnergy:280, pMgmt:400,
+  regFator:1.20, regPct:22,
+  // fontes
+  capSrc:0, opexSrc:0,
+  fVaat:0, fFnde:0, fPac:0, fEmendas:0, fEstad:0,
+  fFundeb:0, fPnae:0, fOutras:0,
+  // plano
+  anoIni:2026, anoMeta:2036,
+};
+
+let S = {...DEF};
+let demoMode = 'ibge';
+
+let lastScenarioBackup = null;
+let lastSuggestedStrategy = null;
+const QUAL_ITEMS = [
+  {id:'agua',cat:'Salubridade',item:'Água potável',base:5802,cost:70,pct:100,mandatory:true,source:'IN_AGUA_POTAVEL ≠ 1'},
+  {id:'esgoto',cat:'Salubridade',item:'Esgotamento sanitário',base:4530,cost:70,pct:100,mandatory:true,source:'Sem rede/fossa séptica/fossa comum/fossa'},
+  {id:'energia',cat:'Salubridade',item:'Energia elétrica',base:1774,cost:300,pct:100,mandatory:true,source:'Sem rede/gerador/renovável'},
+  {id:'banheiro',cat:'Funcionamento',item:'Banheiro',base:3681,cost:189,pct:100,mandatory:true,source:'IN_BANHEIRO ≠ 1'},
+  {id:'cozinha',cat:'Funcionamento',item:'Cozinha',base:4123,cost:459,pct:100,mandatory:true,source:'IN_COZINHA ≠ 1'},
+  {id:'refeitorio',cat:'Funcionamento',item:'Refeitório',base:60035,cost:320,pct:70,mandatory:true,source:'IN_REFEITORIO ≠ 1'},
+  {id:'banheiro_pcd',cat:'Acessibilidade',item:'Banheiro acessível',base:61948,cost:85,pct:70,mandatory:true,source:'IN_BANHEIRO_PNE ≠ 1'},
+  {id:'rampa',cat:'Acessibilidade',item:'Rampa',base:53589,cost:45,pct:70,mandatory:true,source:'IN_ACESSIBILIDADE_RAMPAS ≠ 1'},
+  {id:'piso_tatil',cat:'Acessibilidade',item:'Piso tátil',base:121200,cost:18,pct:70,mandatory:true,source:'IN_ACESSIBILIDADE_PISOS_TATEIS ≠ 1'},
+  {id:'corrimao',cat:'Acessibilidade',item:'Corrimão e guarda-corpos',base:93329,cost:22,pct:70,mandatory:true,source:'IN_ACESSIBILIDADE_CORRIMAO ≠ 1'},
+  {id:'srm',cat:'Acessibilidade',item:'Sala de Recursos Multifuncionais',base:89802,cost:50,pct:70,mandatory:true,source:'IN_SALA_ATENDIMENTO_ESPECIAL ≠ 1'},
+  {id:'tec_assistiva',cat:'Acessibilidade',item:'Tecnologia assistiva',base:118448,cost:30,pct:30,mandatory:true,source:'Base derivada: escolas com matrícula de educação especial'},
+  {id:'biblioteca',cat:'Infraestrutura pedagógica',item:'Biblioteca ou sala de leitura',base:65769,cost:193,pct:70,mandatory:true,source:'Sem biblioteca/sala de leitura'},
+  {id:'lab_ciencias',cat:'Infraestrutura pedagógica',item:'Laboratório de ciências',base:120999,cost:211,pct:70,mandatory:true,source:'IN_LABORATORIO_CIENCIAS ≠ 1'},
+  {id:'lab_info',cat:'Infraestrutura pedagógica',item:'Laboratório de informática',base:98274,cost:211,pct:70,mandatory:true,source:'IN_LABORATORIO_INFORMATICA ≠ 1'},
+  {id:'quadra_coberta',cat:'Infraestrutura pedagógica',item:'Quadra coberta',base:95230,cost:1585,pct:40,mandatory:true,source:'IN_QUADRA_ESPORTES_COBERTA ≠ 1'},
+  {id:'climatizacao',cat:'Opcional',item:'Climatização',base:50000,cost:120,pct:20,mandatory:false,source:'Quantidade/premissa editável; custo varia por região'},
+  {id:'sala_sensorial',cat:'Opcional',item:'Sala sensorial para estudantes autistas',base:5000,cost:80,pct:100,mandatory:false,source:'Quantidade manual ou derivada de matrícula TEA'},
+  {id:'multiuso',cat:'Opcional',item:'Sala multiuso',base:126635,cost:118,pct:30,mandatory:false,source:'IN_SALA_MULTIUSO ≠ 1'},
+  {id:'auditorio',cat:'Opcional',item:'Auditório',base:122487,cost:600,pct:10,mandatory:false,source:'IN_AUDITORIO ≠ 1'},
+  {id:'convivencia',cat:'Opcional',item:'Ambientes de convivência',base:70000,cost:150,pct:20,mandatory:false,source:'Premissa manual; não é variável direta do Censo'},
+];
+QUAL_ITEMS.forEach(it=>{ if(S['qi_'+it.id+'_pct']===undefined) S['qi_'+it.id+'_pct']=it.pct; if(S['qi_'+it.id+'_cost']===undefined) S['qi_'+it.id+'_cost']=it.cost; if(S['qi_'+it.id+'_base']===undefined) S['qi_'+it.id+'_base']=it.base; if(S['qi_'+it.id+'_active']===undefined) S['qi_'+it.id+'_active']=it.mandatory?1:0; });
+function dropFromFactor(f){ return (1-f)*100; }
+function factorFromDrop(d){ return 1-(d/100); }
+function syncDropInputs(){ ['ei36','ai36','af36','em36','ei50','ai50','af50','em50'].forEach(k=>{ const el=document.getElementById('f_drop_'+k); if(el && document.activeElement!==el){ const map={ei36:'dem_ei36',ai36:'dem_ai36',af36:'dem_af36',em36:'dem_em36',ei50:'dem_ei50',ai50:'dem_ai50',af50:'dem_af50',em50:'dem_em50'}; el.value=dropFromFactor(g(map[k])).toFixed(1); } }); }
+
+// Sincroniza estado ↔ input
+function g(k){ return S[k]!==undefined ? S[k] : DEF[k]; }
+function readInputs(){
+  Object.keys(DEF).forEach(k=>{
+    const el = document.getElementById('f_'+k);
+    if(el){ const v=parseFloat(el.value); if(!isNaN(v)) S[k]=v; }
+  });
+  // qualEsc2 sync
+  const q2=document.getElementById('f_qualEsc2'); if(q2){ const v=parseFloat(q2.value); if(!isNaN(v)) S.qualEsc=v; }
+  const q1=document.getElementById('f_qualEsc'); if(q1){ const v=parseFloat(q1.value); if(!isNaN(v)) S.qualEsc=v; }
+}
+function writeInputs(){
+  Object.keys(DEF).forEach(k=>{
+    const el=document.getElementById('f_'+k);
+    if(el && document.activeElement!==el) el.value=S[k];
+  });
+  const q2=document.getElementById('f_qualEsc2'); if(q2 && document.activeElement!==q2) q2.value=S.qualEsc;
+  const q1=document.getElementById('f_qualEsc'); if(q1 && document.activeElement!==q1) q1.value=S.qualEsc;
+}
+
+// ═══════════════════════════════════════════════════════ HELPERS
+const fmtN = (v,dec=1)=>{
+  if(v>=1e9) return 'R$ '+(v/1e9).toFixed(dec)+' bi';
+  if(v>=1e6) return 'R$ '+(v/1e6).toFixed(dec)+'M';
+  if(v>=1e3) return 'R$ '+(v/1e3).toFixed(0)+'k';
+  return 'R$ '+v.toFixed(0);
+};
+const fmtAbs = v=>{
+  if(v>=1e6) return (v/1e6).toFixed(2)+'M';
+  if(v>=1e3) return (v/1e3).toFixed(1)+'k';
+  return Math.round(v).toLocaleString('pt-BR');
+};
+const pct = (v,d=1)=>v.toFixed(d)+'%';
+const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+
+function normalize3(a,b,c){ const s=a+b+c; return s>0?[a/s,b/s,c/s]:[1/3,1/3,1/3]; }
+
+// ═══════════════════════════════════════════════════════ DEMO FATORES
+const IBGE_FACTORS = {
+  ei:{f36:0.8413,f50:0.7396}, ai:{f36:0.7936,f50:0.6888},
+  af:{f36:0.8578,f50:0.7160}, em:{f36:0.9451,f50:0.7350},
+};
+function getDemoFactor(etapa, ano){
+  if(demoMode==='none') return 1;
+  const key=anno=>anno===36?'f36':'f50';
+  if(demoMode==='ibge') return IBGE_FACTORS[etapa][key(ano)];
+  // manual
+  const map={ei:'dem_ei',ai:'dem_ai',af:'dem_af',em:'dem_em'};
+  return g(map[etapa]+''+ano);
+}
+
+// ═══════════════════════════════════════════════════════ CÁLCULO PRINCIPAL
+function calcMain(){
+  const basePub = g('basePub')*1e6;
+  const baseEti = g('baseEti')*1e6;
+  const meta36  = g('meta36')/100;
+  const meta50  = g('meta50')/100;
+
+  // etapas
+  const stgRaw = [g('stg_ei'),g('stg_ai'),g('stg_af'),g('stg_em')];
+  const stgSum = stgRaw.reduce((a,b)=>a+b,0);
+  const stgUsed = stgSum>0 ? stgRaw.map(v=>v/stgSum) : [.25,.25,.25,.25];
+  const stgKeys = ['ei','ai','af','em'];
+  const stgLabels = ['Ed. Infantil','Anos Iniciais','Anos Finais','Ens. Médio'];
+
+  // lacuna por etapa
+  let pub36=0, need36=0, gap36=0;
+  const stageRows=[];
+  stgKeys.forEach((k,i)=>{
+    const base25   = basePub*stgUsed[i];
+    const eti25    = baseEti*stgUsed[i];
+    const fac36    = getDemoFactor(k,36);
+    const b36      = base25*fac36;
+    const need     = b36*meta36;
+    const g        = Math.max(0,need-eti25);
+    pub36  += b36; need36 += need; gap36 += g;
+    stageRows.push({label:stgLabels[i],pct:stgUsed[i],base25,eti25,b36,need,gap:g});
+  });
+
+  // lacuna sem ajuste demográfico (comparação)
+  const gap36noAdj = Math.max(0, basePub*meta36 - baseEti);
+
+  // 2050
+  let pub50=0, gap50=0;
+  stgKeys.forEach((k,i)=>{
+    const base25=basePub*stgUsed[i];
+    const eti25=baseEti*stgUsed[i];
+    const fac50=getDemoFactor(k,50);
+    const b50=base25*fac50;
+    pub50+=b50;
+    gap50+=Math.max(0,b50*meta50-eti25);
+  });
+
+  // estratégias
+  const [frReorg,frAmp,frNova] = normalize3(g('str_reorg'),g('str_amp'),g('str_nova'));
+  const matReorg = gap36*frReorg;
+  const matAmp   = gap36*frAmp;
+  const matNova  = gap36*frNova;
+
+  // ampliação
+  const capPerAmp = g('ampSalas')*g('ampMatSala');
+  const ampUnits  = capPerAmp>0 ? Math.ceil(matAmp/capPerAmp) : 0;
+  const ampSalas  = ampUnits*g('ampSalas');
+  const ampCost   = ampSalas * g('ampCostSala')*1e3;
+
+  // escolas novas
+  const [frSm,frMd,frLg] = normalize3(g('sz_small_pct'),g('sz_medium_pct'),g('sz_large_pct'));
+  let novaCost=0, novaUnits=0, novaSalas=0, capPond=0;
+  const sizeData=[
+    {id:'small',fr:frSm, cap:g('sz_small_cap'), rooms:g('sz_small_rooms'), costM:g('sz_small_cost')},
+    {id:'medium',fr:frMd,cap:g('sz_medium_cap'),rooms:g('sz_medium_rooms'),costM:g('sz_medium_cost')},
+    {id:'large',fr:frLg, cap:g('sz_large_cap'), rooms:g('sz_large_rooms'), costM:g('sz_large_cost')},
+  ];
+  sizeData.forEach(s=>{
+    const costUnit = s.costM*1e6; // R$ milhões → reais
+    s.mat   = matNova*s.fr;
+    s.units = s.cap>0 ? Math.ceil(s.mat/s.cap) : 0;
+    s.salas = s.units*s.rooms;
+    s.cost  = s.units*costUnit;
+    novaCost  += s.cost;
+    novaUnits += s.units;
+    novaSalas += s.salas;
+    capPond   += s.fr*s.cap;
+  });
+
+  // componentes
+  const COMPS=[
+    {id:'bib',label:'Biblioteca/leitura'},
+    {id:'lab',label:'Lab. informática'},
+    {id:'labci',label:'Lab. ciências'},
+    {id:'refeit',label:'Refeitório'},
+    {id:'coz',label:'Cozinha'},
+    {id:'quadra',label:'Quadra coberta'},
+    {id:'multi',label:'Sala multiuso'},
+  ];
+  COMPS.forEach(c=>{
+    c.pctCov = g('comp_'+c.id+'_pct')/100;
+    c.costK  = g('comp_'+c.id+'_cost');
+    c.qty    = Math.round(novaUnits*c.pctCov);
+    c.subtotal = c.qty*c.costK*1e3;
+  });
+
+  // capital
+  const regFator = g('regFator');
+  const regPct   = g('regPct')/100;
+  const baseCapital = novaCost+ampCost;
+  const regAdd  = baseCapital*regPct*(regFator-1);
+  const totalCapital = baseCapital+regAdd;
+  const annualCap = totalCapital/11;
+
+  // qualificação detalhada por item
+  const qualEsc  = g('qualEsc');
+  const qualCob  = g('qualCob')/100;
+  const atend    = Math.round(qualEsc*qualCob);
+  const qualItems = QUAL_ITEMS.filter(it=>g('qi_'+it.id+'_active')===1).map(it=>{
+    const base = g('qi_'+it.id+'_base');
+    const pctAt = g('qi_'+it.id+'_pct')/100;
+    const costK = g('qi_'+it.id+'_cost');
+    const qty = Math.round(base*pctAt);
+    const subtotal = qty*costK*1e3;
+    return {...it, base, pctAt, costK, qty, subtotal};
+  });
+  let qualTotal = qualItems.reduce((a,it)=>a+it.subtotal,0);
+  const groups = ['Salubridade','Funcionamento','Acessibilidade','Infraestrutura pedagógica','Opcional'];
+  const QLAYERS = groups.map(cat=>{
+    const its=qualItems.filter(it=>it.cat===cat);
+    const cost=its.reduce((a,it)=>a+it.subtotal,0);
+    const escAtend=its.reduce((a,it)=>a+it.qty,0);
+    const icons={'Salubridade':'💧','Funcionamento':'🏫','Acessibilidade':'♿','Infraestrutura pedagógica':'📚','Opcional':'➕'};
+    const colors={'Salubridade':'#d1fae5','Funcionamento':'#fef3c7','Acessibilidade':'#dbeafe','Infraestrutura pedagógica':'#ede9fe','Opcional':'#f3f4f6'};
+    const ic={'Salubridade':'#065f46','Funcionamento':'#92400e','Acessibilidade':'#1e40af','Infraestrutura pedagógica':'#5b21b6','Opcional':'#4b5563'};
+    return {id:cat,label:cat,icon:icons[cat],color:colors[cat],ic:ic[cat],items:its.map(x=>x.item),escAtend,cost};
+  }).filter(l=>l.cost>0 || l.items.length>0);
+
+  // custeio
+  const perAl = g('pTeach')+g('pSupport')+g('pFood')+g('pMaterial')+g('pEnergy')+g('pMgmt');
+  const opexTeach   = gap36*g('pTeach');
+  const opexSupport = gap36*g('pSupport');
+  const opexFood    = gap36*g('pFood');
+  const opexOther   = gap36*(g('pMaterial')+g('pEnergy')+g('pMgmt'));
+  const opexTotal   = gap36*perAl;
+
+  // gap
+  const capSrc  = g('capSrc')*1e9;
+  const opexSrc = g('opexSrc')*1e9;
+  const capGap  = (totalCapital+qualTotal)-capSrc;
+  const opexGap = opexTotal-opexSrc;
+
+  return {
+    basePub,baseEti,meta36,pub36,need36,gap36,gap36noAdj,curPct:baseEti/basePub,
+    stageRows,stgRaw,stgSum,stgUsed,
+    frReorg,frAmp,frNova,matReorg,matAmp,matNova,
+    ampUnits,ampSalas,ampCost,capPerAmp,
+    sizeData,novaCost,novaUnits,novaSalas,capPond,
+    COMPS,QLAYERS,qualItems,qualTotal,atend,qualEsc,qualCob,
+    baseCapital,regAdd,totalCapital,annualCap,
+    opexTeach,opexSupport,opexFood,opexOther,opexTotal,
+    capSrc,opexSrc,capGap,opexGap,
+    gap50,pub50,
+  };
+}
+
+// ═══════════════════════════════════════════════════════ RENDER FUNÇÕES
+function renderSim(r){
+  // topbar
+  set('kpiGap',fmtAbs(r.gap36));
+  set('kpiCap',fmtN(r.totalCapital));
+  set('kpiOpex',fmtN(r.opexTotal)+'/ano');
+  const cgEl=document.getElementById('kpiCapGap');
+  if(cgEl){cgEl.textContent=fmtN(Math.abs(r.capGap));cgEl.className='kpi-val '+(r.capGap>0?'warn':'ok');}
+  set('demoBadge',demoMode==='ibge'?'IBGE por etapa':demoMode==='none'?'Sem ajuste':'Manual');
+
+  // bloco 1
+  set('mCurPct',pct(r.curPct*100));
+  set('mPub36',fmtAbs(r.pub36/1e6)+'M');
+  set('mNeed36',fmtAbs(r.need36/1e6)+'M');
+  set('mGap36',fmtAbs(r.gap36/1e6)+'M');
+
+  // comparação demográfica
+  const diff = r.gap36noAdj - r.gap36;
+  const demoCompEl=document.getElementById('demoCompare');
+  if(demoCompEl) demoCompEl.innerHTML=`<strong>Comparação demográfica:</strong> Sem ajuste → lacuna de ${fmtAbs(r.gap36noAdj/1e6)}M · Com ajuste IBGE por etapa → <strong>${fmtAbs(r.gap36/1e6)}M</strong> · ${diff>0?'Redução de '+fmtAbs(Math.abs(diff)/1e6)+'M com ajuste demográfico':'Aumento de '+fmtAbs(Math.abs(diff)/1e6)+'M com ajuste demográfico'}.`;
+
+  // stage table
+  const stgNorm=r.stgRaw.reduce((a,b)=>a+b,0);
+  const warnSt=document.getElementById('warnStage');
+  if(warnSt) warnSt.classList.toggle('show',Math.abs(stgNorm-100)>0.5);
+  set('stageSumInfo','Soma informada: '+stgNorm.toFixed(1)+'%');
+  const nb=document.getElementById('normStageBadge'); if(nb){ nb.textContent=Math.abs(stgNorm-100)>0.5?'Normalização ativa':'Sem normalização'; nb.className='badge-pill '+(Math.abs(stgNorm-100)>0.5?'warn':'ok'); }
+  const stgEl=document.getElementById('stageTbody');
+  if(stgEl){
+    const keys=['ei','ai','af','em'];
+    stgEl.innerHTML=r.stageRows.map((row,i)=>`<tr>
+      <td>${row.label}</td>
+      <td class="nr"><input type="number" id="stg_${keys[i]}_inp" value="${r.stgRaw[i].toFixed(1)}" step="1" min="0" max="100" style="width:70px" onchange="S.stg_${keys[i]}=parseFloat(this.value)||0;renderAll()"></td>
+      <td class="nr">${pct(r.stgUsed[i]*100)}</td>
+      <td class="nr">${fmtAbs(row.base25/1e6)}M</td>
+      <td class="nr">${fmtAbs(row.b36/1e6)}M</td>
+      <td class="nr">${fmtAbs(row.need/1e6)}M</td>
+      <td class="nr" style="font-weight:700;color:var(--navy)">${fmtAbs(row.gap/1e6)}M</td>
+    </tr>`).join('');
+  }
+
+  // sidebar lacuna por etapa
+  const sbEl=document.getElementById('stageBreakdown');
+  if(sbEl){
+    sbEl.innerHTML=r.stageRows.map(row=>`<div class="rw">
+      <span>${row.label}</span>
+      <span class="rv">${fmtAbs(row.gap/1e6)}M</span>
+    </div>`).join('');
+  }
+
+  // bloco 2: estratégia
+  const strSum=g('str_reorg')+g('str_amp')+g('str_nova');
+  const warnStr=document.getElementById('warnStrat');
+  if(warnStr) warnStr.classList.toggle('show',Math.abs(strSum-100)>0.5);
+  set('stratSumInfo','Soma: '+strSum.toFixed(1)+'%');
+  const strEl=document.getElementById('stratTbody');
+  if(strEl){
+    const rows=[
+      {id:'reorg',label:'Reorganização de turmas e espaços',what:'Usa capacidade já existente — sem obra',mat:r.matReorg,units:Math.ceil(r.matReorg/200),cost:0},
+      {id:'amp',  label:'Ampliação de salas',              what:'Novas salas em escolas existentes',    mat:r.matAmp,  units:r.ampUnits,cost:r.ampCost},
+      {id:'nova', label:'Construção de escolas novas',      what:'Novas unidades do zero',               mat:r.matNova, units:r.novaUnits,cost:r.novaCost},
+    ];
+    strEl.innerHTML=rows.map(row=>`<tr>
+      <td><strong>${row.label}</strong><br><span class="src-tag">${row.what}</span></td>
+      <td><span class="src-tag">Premissa programática</span></td>
+      <td class="nr"><input type="number" id="str_${row.id}_inp" value="${g('str_'+row.id).toFixed(1)}" step="1" min="0" max="100" style="width:70px" onchange="S.str_${row.id}=parseFloat(this.value)||0;renderAll()"></td>
+      <td class="nr">${pct((row.id==='reorg'?r.frReorg:row.id==='amp'?r.frAmp:r.frNova)*100)}</td>
+      <td class="nr">${fmtAbs(row.mat/1e6)}M</td>
+      <td class="nr">${row.cost===0?'—':fmtAbs(row.units)}</td>
+      <td class="nr">${row.cost===0?'<span style="color:var(--green);font-weight:700">R$ 0</span>':fmtN(row.cost)}</td>
+    </tr>`).join('');
+  }
+
+  // tipologias
+  const szSum=g('sz_small_pct')+g('sz_medium_pct')+g('sz_large_pct');
+  const warnSz=document.getElementById('warnSize');
+  if(warnSz) warnSz.classList.toggle('show',Math.abs(szSum-100)>0.5);
+  const szEl=document.getElementById('sizeTbody');
+  const refs=['FNDE tipo 4 salas','FNDE tipo 8 salas','FNDE tipo 12 salas'];
+  if(szEl){
+    szEl.innerHTML=r.sizeData.map((s,i)=>`<tr>
+      <td><strong>${s.id==='small'?'Pequena':s.id==='medium'?'Média':'Grande'}</strong></td>
+      <td><span class="src-tag">${refs[i]}</span></td>
+      <td class="nr"><input type="number" id="sz_${s.id}_pct_inp" value="${g('sz_'+s.id+'_pct').toFixed(1)}" step="1" min="0" max="100" style="width:62px" onchange="S.sz_${s.id}_pct=parseFloat(this.value)||0;renderAll()"></td>
+      <td class="nr">${pct(s.fr*100)}</td>
+      <td class="nr"><input type="number" id="sz_${s.id}_cap_inp" value="${g('sz_'+s.id+'_cap')}" step="20" min="20" style="width:65px" onchange="S.sz_${s.id}_cap=parseFloat(this.value)||120;renderAll()"></td>
+      <td class="nr"><input type="number" id="sz_${s.id}_rooms_inp" value="${g('sz_'+s.id+'_rooms')}" step="1" min="1" style="width:52px" onchange="S.sz_${s.id}_rooms=parseFloat(this.value)||4;renderAll()"></td>
+      <td class="nr">${fmtAbs(s.units)}</td>
+      <td class="nr"><input type="number" id="sz_${s.id}_cost_inp" value="${g('sz_'+s.id+'_cost').toFixed(2)}" step="0.5" min="0.5" style="width:75px" onchange="S.sz_${s.id}_cost=parseFloat(this.value)||4;renderAll()"></td>
+      <td class="nr">${fmtN(s.cost)}</td>
+    </tr>`).join('');
+  }
+
+  // ponderada box
+  set('pondCap',Math.round(r.capPond).toLocaleString('pt-BR'));
+  set('pondEsc',fmtAbs(r.novaUnits));
+  set('pondSalas',fmtAbs(r.novaSalas));
+  set('pondRitmo',Math.round(r.novaUnits/11)+'/ano');
+
+  // ampliação
+  set('mAmpUnits',fmtAbs(r.ampUnits));
+  set('mAmpSalas',fmtAbs(r.ampSalas));
+  set('mAmpCost',fmtN(r.ampCost));
+
+  // componentes
+  const compEl=document.getElementById('compTbody');
+  if(compEl){
+    compEl.innerHTML=r.COMPS.map(c=>`<tr>
+      <td>${c.label}</td>
+      <td class="nr"><input type="number" value="${g('comp_'+c.id+'_pct')}" step="5" min="0" max="100" style="width:65px" onchange="S['comp_${c.id}_pct']=parseFloat(this.value)||0;renderAll()"></td>
+      <td class="nr"><input type="number" value="${g('comp_'+c.id+'_cost')}" step="10" min="10" style="width:75px" onchange="S['comp_${c.id}_cost']=parseFloat(this.value)||0;renderAll()"></td>
+      <td class="nr">${fmtAbs(c.qty)}</td>
+      <td class="nr">${fmtN(c.subtotal)}</td>
+    </tr>`).join('');
+  }
+
+  // bloco 3
+  const deliverEl=document.getElementById('deliverGrid');
+  if(deliverEl){
+    const items=[
+      {label:'Escolas novas',val:fmtAbs(r.novaUnits),sub:'construção do zero'},
+      {label:'Escolas ampliadas',val:fmtAbs(r.ampUnits),sub:'salas adicionadas'},
+      {label:'Salas novas (total)',val:fmtAbs(r.novaSalas+r.ampSalas),sub:'novas + ampliação'},
+      {label:'Reorganizações',val:fmtAbs(r.matReorg/1e6)+'M mat.',sub:'sem obra'},
+    ];
+    deliverEl.innerHTML=items.map(it=>`<div class="dcard"><div class="d-lbl">${it.label}</div><div class="d-val">${it.val}</div><div class="d-sub">${it.sub}</div></div>`).join('');
+  }
+  set('ritmoText',`${Math.round(r.novaUnits/11)} escolas novas/ano · ${Math.round(r.ampUnits/11)} ampliações/ano`);
+
+  // bloco 4: qualificação resumo
+  // auto-update qualEsc se zero
+  if(g('qualEsc')===0){
+    const autoQ=Math.round(r.matReorg/200)+r.ampUnits;
+    S.qualEsc=autoQ;
+    const q1=document.getElementById('f_qualEsc'); if(q1&&document.activeElement!==q1) q1.value=autoQ;
+    const q2=document.getElementById('f_qualEsc2'); if(q2&&document.activeElement!==q2) q2.value=autoQ;
+  }
+  const qs1=document.getElementById('qualSummary1');
+  if(qs1){
+    qs1.innerHTML=`<div class="qs-head"><span>Camada</span><span>% atend.</span><span>Escolas</span><span>Custo unit.</span><span>Subtotal</span></div>`+
+    r.QLAYERS.map(l=>`<div class="qs-row"><span>${l.icon} ${l.label}</span><span>${pct(g('qual_'+l.id+'_pct'))}</span><span>${fmtAbs(l.escAtend)}</span><span>R$ ${(g('qual_'+l.id+'_cost')).toLocaleString('pt-BR')} mil</span><span>${fmtN(l.cost)}</span></div>`).join('')+
+    `<div class="qs-total"><span>Custo total de qualificação</span><strong>${fmtN(r.qualTotal)}</strong></div>`;
+  }
+
+  // bloco 5: custo
+  set('rcCap',fmtN(r.totalCapital));
+  set('rCapNova',fmtN(r.novaCost));
+  set('rCapAmp',fmtN(r.ampCost));
+  set('rCapReg',fmtN(r.regAdd));
+  set('rCapQual',fmtN(r.qualTotal));
+  set('rCapTotal',fmtN(r.totalCapital+r.qualTotal));
+  set('rCapAnual',fmtN(r.annualCap)+'/ano');
+  set('rcOpex',fmtN(r.opexTotal));
+  set('rOpTeach',fmtN(r.opexTeach));
+  set('rOpSupport',fmtN(r.opexSupport));
+  set('rOpFood',fmtN(r.opexFood));
+  set('rOpOther',fmtN(r.opexOther));
+
+  renderGapInd('gapCapInd', r.capGap,'Gap de capital','Implantação não coberta','Capital coberto pelas fontes');
+  renderGapInd('gapOpexInd',r.opexGap,'Gap operacional','Custeio não coberto','Custeio coberto pelas fontes');
+
+  // sidebar
+  set('sLacuna',fmtAbs(r.gap36/1e6)+'M');
+  const sdEl=document.getElementById('sSideDelivers');
+  if(sdEl) sdEl.innerHTML=[['Escolas novas',fmtAbs(r.novaUnits)],['Ampliadas',fmtAbs(r.ampUnits)],['Salas novas',fmtAbs(r.novaSalas+r.ampSalas)],['Reorg. (mat.)',fmtAbs(r.matReorg/1e6)+'M']].map(([l,v])=>`<div class="rw"><span>${l}</span><span class="rv">${v}</span></div>`).join('');
+  const sfEl=document.getElementById('sSideFin');
+  if(sfEl) sfEl.innerHTML=[['Capital',fmtN(r.totalCapital)],['+ Qualificação',fmtN(r.qualTotal)],['Custeio/ano',fmtN(r.opexTotal)],['Gap capital',fmtN(Math.abs(r.capGap))+(r.capGap<=0?' ✅':'')]].map(([l,v])=>`<div class="rw"><span>${l}</span><span class="rv">${v}</span></div>`).join('');
+  const s2El=document.getElementById('sSide2050');
+  if(s2El) s2El.innerHTML=`<div class="rc-lbl">Lacuna 2050</div><div class="rc-val">${fmtAbs(r.gap50/1e6)}M</div><div class="rc-sub">meta ${g('meta50')}% · base projetada ${fmtAbs(r.pub50/1e6)}M</div>`;
+}
+
+function renderGapInd(id,gap,title,defTxt,okTxt){
+  const el=document.getElementById(id); if(!el) return;
+  const isGap=gap>0;
+  el.className='gap-ind '+(isGap?'deficit':'surplus');
+  el.innerHTML=`<div class="gi-icon">${isGap?'⚠️':'✅'}</div><div><div class="gi-title">${title}: ${fmtN(Math.abs(gap))} ${isGap?'de déficit':'coberto'}</div><div class="gi-sub">${isGap?defTxt:okTxt}</div></div>`;
+}
+
+function renderTimeline(r){
+  const el=document.getElementById('tlBody'); if(!el) return;
+  const anos=g('anoMeta')-g('anoIni')+1;
+  const ini=g('anoIni');
+  let cumCap=0,cumOpex=0,rows='';
+  for(let i=0;i<anos;i++){
+    const y=ini+i;
+    const prog=(i+1)/anos;
+    const matAcum=r.gap36*prog;
+    const matAno=r.gap36/anos;
+    const tgtPct=r.curPct*100+(g('meta36')-r.curPct*100)*prog;
+    rows+=`<tr><td>${y}</td><td class="nr">${tgtPct.toFixed(1)}%</td><td class="nr">${fmtAbs(matAcum/1e6)}M</td><td class="nr">${fmtAbs(matAno/1e6)}M</td><td class="nr">${fmtAbs(r.novaUnits/anos)}</td><td class="nr">${fmtAbs(r.ampUnits/anos)}</td><td class="nr">${fmtN(r.totalCapital/anos)}</td><td class="nr">${fmtN(r.opexTotal*prog)}</td><td class="nr">${fmtN((cumCap+=r.totalCapital/anos)+(cumOpex+=r.opexTotal*prog))}</td></tr>`;
+  }
+  rows+=`<tr class="total-row"><td>TOTAL / PLENA</td><td class="nr">${g('meta36')}%</td><td class="nr">${fmtAbs(r.gap36/1e6)}M</td><td class="nr">—</td><td class="nr">${fmtAbs(r.novaUnits)}</td><td class="nr">${fmtAbs(r.ampUnits)}</td><td class="nr">${fmtN(r.totalCapital)}</td><td class="nr">${fmtN(r.opexTotal)}</td><td class="nr">${fmtN(r.totalCapital+r.opexTotal*anos)}</td></tr>`;
+  el.innerHTML=rows;
+}
+
+function renderQual(r){
+  const opt=document.getElementById('optionalToggles');
+  if(opt){
+    opt.innerHTML=QUAL_ITEMS.filter(it=>!it.mandatory).map(it=>`<label class="badge-pill ${g('qi_'+it.id+'_active')===1?'info':''}" style="cursor:pointer"><input type="checkbox" ${g('qi_'+it.id+'_active')===1?'checked':''} onchange="S['qi_${it.id}_active']=this.checked?1:0;renderAll()"> ${it.item}</label>`).join(' ');
+  }
+  const el=document.getElementById('qualDetailBody');
+  if(el){
+    el.innerHTML=r.qualItems.map(it=>`<tr>
+      <td><strong>${it.cat}</strong></td>
+      <td>${it.item}</td>
+      <td><span class="src-tag">Escolas sem o item no Censo 2025</span></td>
+      <td class="nr"><input type="number" value="${Math.round(it.base)}" step="100" min="0" onchange="S['qi_${it.id}_base']=parseFloat(this.value)||0;renderAll()"></td>
+      <td class="nr"><input type="number" value="${(it.pctAt*100).toFixed(1)}" step="5" min="0" max="100" onchange="S['qi_${it.id}_pct']=parseFloat(this.value)||0;renderAll()"></td>
+      <td class="nr">${fmtAbs(it.qty)}</td>
+      <td class="nr"><input type="number" value="${it.costK}" step="5" min="0" onchange="S['qi_${it.id}_cost']=parseFloat(this.value)||0;renderAll()"></td>
+      <td class="nr"><strong>${fmtN(it.subtotal)}</strong></td>
+      <td><span class="src-tag">${it.source}</span></td>
+    </tr>`).join('');
+  }
+  set('qTotal',fmtN(r.qualTotal));
+  set('qAtend',fmtAbs(r.qualItems.reduce((a,it)=>a+it.qty,0)));
+  set('qMedio',fmtN(r.qualItems.reduce((a,it)=>a+it.qty,0)>0?r.qualTotal/r.qualItems.reduce((a,it)=>a+it.qty,0):0));
+}
+
+function renderFund(r){
+  set('fNeed',fmtN(r.totalCapital+r.qualTotal));
+  set('fOpexNeed',fmtN(r.opexTotal)+'/ano');
+  const capFontes=(g('fVaat')+g('fFnde')+g('fPac')+g('fEmendas')+g('fEstad'))*1e9;
+  const opexFontes=(g('fFundeb')+g('fPnae')+g('fOutras'))*1e9;
+  renderGapInd('fCapGapInd', (r.totalCapital+r.qualTotal)-capFontes,'Capital ainda sem fonte indicada','Implantação + qualificação não cobertas','Capital coberto');
+  renderGapInd('fOpexGapInd',r.opexTotal-opexFontes,'Custeio anual ainda sem fonte indicada','Custeio não coberto','Custeio coberto');
+}
+
+// PREMISSAS editáveis
+const PREM_DEF=[
+  // dados
+  {k:'basePub',lbl:'Base pública atual (M)',tp:'dado',u:'milhões mat.',src:'Censo Escolar 2025 · Inep',imp:'lacuna'},
+  {k:'baseEti', lbl:'ETI atual (M)',         tp:'dado',u:'milhões mat.',src:'25,8% × 36,8M · Censo 2025',imp:'lacuna'},
+  {k:'meta36',  lbl:'Meta 2036',             tp:'politica',u:'%',src:'Meta 6 · PNE 2026–2036',imp:'lacuna'},
+  {k:'meta50',  lbl:'Meta 2050',             tp:'politica',u:'%',src:'Premissa programática',imp:'lacuna 2050'},
+  // demog
+  {k:'dem_ei36',lbl:'Queda demog. Ed. Infantil 2036',tp:'demo',u:'queda %',src:'IBGE Revisão 2024',imp:'base projetada'},
+  {k:'dem_ai36',lbl:'Queda demog. Anos Iniciais 2036',tp:'demo',u:'queda %',src:'IBGE Revisão 2024',imp:'base projetada'},
+  {k:'dem_af36',lbl:'Queda demog. Anos Finais 2036',tp:'demo',u:'queda %',src:'IBGE Revisão 2024',imp:'base projetada'},
+  {k:'dem_em36',lbl:'Queda demog. Ens. Médio 2036',tp:'demo',u:'queda %',src:'IBGE Revisão 2024',imp:'base projetada'},
+  {k:'dem_ei50',lbl:'Queda demog. Ed. Infantil 2050',tp:'demo',u:'queda %',src:'IBGE Revisão 2024',imp:'base projetada'},
+  {k:'dem_ai50',lbl:'Queda demog. Anos Iniciais 2050',tp:'demo',u:'queda %',src:'IBGE Revisão 2024',imp:'base projetada'},
+  {k:'dem_af50',lbl:'Queda demog. Anos Finais 2050',tp:'demo',u:'queda %',src:'IBGE Revisão 2024',imp:'base projetada'},
+  {k:'dem_em50',lbl:'Queda demog. Ens. Médio 2050',tp:'demo',u:'queda %',src:'IBGE Revisão 2024',imp:'base projetada'},
+  // etapas
+  {k:'stg_ei',lbl:'% base: Ed. Infantil',tp:'tecnica',u:'%',src:'Premissa programática',imp:'lacuna por etapa'},
+  {k:'stg_ai',lbl:'% base: Anos Iniciais',tp:'tecnica',u:'%',src:'Premissa programática',imp:'lacuna por etapa'},
+  {k:'stg_af',lbl:'% base: Anos Finais',tp:'tecnica',u:'%',src:'Premissa programática',imp:'lacuna por etapa'},
+  {k:'stg_em',lbl:'% base: Ens. Médio',tp:'tecnica',u:'%',src:'Premissa programática',imp:'lacuna por etapa'},
+  // estratégia
+  {k:'str_reorg',lbl:'% Estratégia: Reorganização',tp:'politica',u:'%',src:'Cenário editável',imp:'matrículas/custo'},
+  {k:'str_amp',  lbl:'% Estratégia: Ampliação',    tp:'politica',u:'%',src:'Cenário editável',imp:'matrículas/custo'},
+  {k:'str_nova', lbl:'% Estratégia: Escolas novas', tp:'politica',u:'%',src:'Cenário editável',imp:'matrículas/custo'},
+  // ampliação
+  {k:'ampSalas',   lbl:'Salas novas por ampliação',tp:'tecnica',u:'salas/escola',src:'Premissa técnica',imp:'entregas físicas'},
+  {k:'ampMatSala', lbl:'Matrículas por sala ETI',  tp:'tecnica',u:'mat./sala',src:'Padrão nacional ETI',imp:'entregas físicas'},
+  {k:'ampCostSala',lbl:'Custo por sala nova',       tp:'tecnica',u:'R$ mil',src:'FNDE/PAR 2025',imp:'capital'},
+  // tipologias
+  {k:'sz_small_pct',  lbl:'Tipol. pequena: %',tp:'tecnica',u:'%',src:'Cenário editável',imp:'escolas novas'},
+  {k:'sz_small_cap',  lbl:'Tipol. pequena: capacidade',tp:'tecnica',u:'matrículas',src:'FNDE',imp:'unidades'},
+  {k:'sz_small_rooms',lbl:'Tipol. pequena: salas/esc.',tp:'tecnica',u:'salas',src:'FNDE',imp:'salas'},
+  {k:'sz_small_cost', lbl:'Tipol. pequena: custo unit.',tp:'tecnica',u:'R$ M',src:'FNDE/PAR',imp:'capital'},
+  {k:'sz_medium_pct', lbl:'Tipol. média: %',tp:'tecnica',u:'%',src:'Cenário editável',imp:'escolas novas'},
+  {k:'sz_medium_cap', lbl:'Tipol. média: capacidade',tp:'tecnica',u:'matrículas',src:'FNDE',imp:'unidades'},
+  {k:'sz_medium_rooms',lbl:'Tipol. média: salas/esc.',tp:'tecnica',u:'salas',src:'FNDE',imp:'salas'},
+  {k:'sz_medium_cost',lbl:'Tipol. média: custo unit.',tp:'tecnica',u:'R$ M',src:'FNDE/PAR',imp:'capital'},
+  {k:'sz_large_pct',  lbl:'Tipol. grande: %',tp:'tecnica',u:'%',src:'Cenário editável',imp:'escolas novas'},
+  {k:'sz_large_cap',  lbl:'Tipol. grande: capacidade',tp:'tecnica',u:'matrículas',src:'FNDE',imp:'unidades'},
+  {k:'sz_large_rooms',lbl:'Tipol. grande: salas/esc.',tp:'tecnica',u:'salas',src:'FNDE',imp:'salas'},
+  {k:'sz_large_cost', lbl:'Tipol. grande: custo unit.',tp:'tecnica',u:'R$ M',src:'FNDE/PAR',imp:'capital'},
+  // qualificação
+  {k:'qual_aces_pct', lbl:'Qual. acessibilidade: % cobertura',tp:'politica',u:'%',src:'Premissa programática',imp:'qualificação'},
+  {k:'qual_aces_cost',lbl:'Qual. acessibilidade: custo unit.',tp:'tecnica',u:'R$ mil/escola',src:'NT 20/SASE + FNDE',imp:'qualificação'},
+  {k:'qual_salub_pct',lbl:'Qual. salubridade: % cobertura',tp:'politica',u:'%',src:'Premissa programática',imp:'qualificação'},
+  {k:'qual_salub_cost',lbl:'Qual. salubridade: custo unit.',tp:'tecnica',u:'R$ mil/escola',src:'NT 20/SASE + FNDE',imp:'qualificação'},
+  {k:'qual_ped_pct',  lbl:'Qual. pedagógica: % cobertura',tp:'politica',u:'%',src:'Premissa programática',imp:'qualificação'},
+  {k:'qual_ped_cost', lbl:'Qual. pedagógica: custo unit.',tp:'tecnica',u:'R$ mil/escola',src:'NT 20/SASE + FNDE',imp:'qualificação'},
+  {k:'qual_alim_pct', lbl:'Qual. alimentação: % cobertura',tp:'politica',u:'%',src:'Premissa programática',imp:'qualificação'},
+  {k:'qual_alim_cost',lbl:'Qual. alimentação: custo unit.',tp:'tecnica',u:'R$ mil/escola',src:'NT 20/SASE + FNDE',imp:'qualificação'},
+  // custeio
+  {k:'pTeach',   lbl:'Pessoal docente (R$/al/ano)',tp:'tecnica',u:'R$/al/ano',src:'Piso projetado + 70%',imp:'custeio'},
+  {k:'pSupport', lbl:'Equipe de apoio (R$/al/ano)',tp:'tecnica',u:'R$/al/ano',src:'Premissa técnica',imp:'custeio'},
+  {k:'pFood',    lbl:'Alimentação (R$/al/ano)',    tp:'tecnica',u:'R$/al/ano',src:'2 ref × R$7 × 200 dias',imp:'custeio'},
+  {k:'pMaterial',lbl:'Material pedagógico (R$/al/ano)',tp:'tecnica',u:'R$/al/ano',src:'PNLD + residual',imp:'custeio'},
+  {k:'pEnergy',  lbl:'Energia e água (R$/al/ano)', tp:'tecnica',u:'R$/al/ano',src:'ETI ≈ 2× parcial',imp:'custeio'},
+  {k:'pMgmt',    lbl:'Gestão e formação (R$/al/ano)',tp:'tecnica',u:'R$/al/ano',src:'Formação + monit.',imp:'custeio'},
+  {k:'regFator', lbl:'Fator regional',             tp:'terr',u:'índice',src:'Norte/NE: +20%',imp:'capital'},
+  {k:'regPct',   lbl:'% em custo elevado',         tp:'terr',u:'%',src:'Norte+NE na lacuna',imp:'capital'},
+];
+
+function renderPrem(){
+  const el=document.getElementById('premTbody'); if(!el) return;
+  function displayVal(k,val){ return k.startsWith('dem_') ? dropFromFactor(val).toFixed(1) : val; }
+  function unitVal(p){ return p.k.startsWith('dem_') ? 'queda %' : p.u; }
+  el.innerHTML=PREM_DEF.map(p=>{
+    const cur=S[p.k];
+    const changed=Math.abs(cur-DEF[p.k])>0.0001;
+    const step = p.k.startsWith('dem_') ? '0.1' : (cur<2?'0.001':cur<100?'1':'100');
+    const inputChange = p.k.startsWith('dem_')
+      ? `S['${p.k}']=factorFromDrop(parseFloat(this.value)||0);renderAll()`
+      : `S['${p.k}']=parseFloat(this.value)||${DEF[p.k]};renderAll()`;
+    return `<tr style="${changed?'background:#fffbeb':''}">
+      <td>${p.lbl}${changed?'<span style="margin-left:5px;font-size:9px;color:var(--amber)">★ alterado</span>':''}</td>
+      <td><span class="badge ${p.tp}">${p.tp}</span></td>
+      <td class="nr">${displayVal(p.k,DEF[p.k])}</td>
+      <td class="nr"><input type="number" value="${displayVal(p.k,cur)}" step="${step}" style="width:100px" onchange="${inputChange}"></td>
+      <td><span style="font-size:11px;color:var(--gray)">${unitVal(p)}</span></td>
+      <td><span class="src-tag">${p.src}</span></td>
+      <td><span class="src-tag">${p.imp}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+
+// ═══════════════════════════════════════════════════════ FUNÇÕES DE SUPORTE
+function normalizeStages(){
+  const sum=g('stg_ei')+g('stg_ai')+g('stg_af')+g('stg_em');
+  if(sum<=0) return;
+  ['ei','ai','af','em'].forEach(k=>S['stg_'+k]=S['stg_'+k]/sum*100);
+  renderAll();
+}
+function normalizeStrats(){
+  const sum=g('str_reorg')+g('str_amp')+g('str_nova');
+  if(sum<=0) return;
+  ['reorg','amp','nova'].forEach(k=>S['str_'+k]=S['str_'+k]/sum*100);
+  renderAll();
+}
+function normalizeSizes(){
+  const sum=g('sz_small_pct')+g('sz_medium_pct')+g('sz_large_pct');
+  if(sum<=0) return;
+  ['small','medium','large'].forEach(k=>S['sz_'+k+'_pct']=S['sz_'+k+'_pct']/sum*100);
+  renderAll();
+}
+function applyStratScene(name){
+  const scenes={
+    capital:{reorg:45,amp:40,nova:15},
+    equilibrado:{reorg:30,amp:40,nova:30},
+    expansao:{reorg:20,amp:30,nova:50},
+  };
+  const sc=scenes[name]; if(!sc) return;
+  S.str_reorg=sc.reorg; S.str_amp=sc.amp; S.str_nova=sc.nova;
+  document.querySelectorAll('#stratSceneBtns .scene-btn').forEach(b=>b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  renderAll();
+}
+function applySizeScene(name){
+  const scenes={
+    eficiencia:{small:20,medium:40,large:40},
+    equilibrado:{small:10,medium:50,large:40},
+    territorial:{small:35,medium:45,large:20},
+  };
+  const sc=scenes[name]; if(!sc) return;
+  S.sz_small_pct=sc.small; S.sz_medium_pct=sc.medium; S.sz_large_pct=sc.large;
+  document.querySelectorAll('#sizeSceneBtns .scene-btn').forEach(b=>b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  renderAll();
+}
+function setDemoMode(mode,el){
+  demoMode=mode;
+  document.querySelectorAll('#demoModeGrp .ropt').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+  const manBox=document.getElementById('demoManualBox');
+  if(manBox) manBox.style.display=mode==='manual'?'block':'none';
+  renderAll();
+}
+function autoFundeb(){
+  const r=calcMain();
+  const fundeb=r.gap36*(5699*1.30-5699)/1e9;
+  const pnae=r.gap36*0.64*200/1e9;
+  S.fFundeb=parseFloat(fundeb.toFixed(2));
+  S.fPnae=parseFloat(pnae.toFixed(2));
+  const ff=document.getElementById('f_fFundeb'); if(ff) ff.value=S.fFundeb;
+  const fp=document.getElementById('f_fPnae'); if(fp) fp.value=S.fPnae;
+  renderAll();
+}
+function resetAll(){
+  Object.keys(DEF).forEach(k=>S[k]=DEF[k]);
+  QUAL_ITEMS.forEach(it=>{ S['qi_'+it.id+'_pct']=it.pct; S['qi_'+it.id+'_cost']=it.cost; S['qi_'+it.id+'_base']=it.base; S['qi_'+it.id+'_active']=it.mandatory?1:0; });
+  demoMode='ibge';
+  document.querySelectorAll('#demoModeGrp .ropt').forEach((b,i)=>b.classList.toggle('sel',i===0));
+  renderAll();
+}
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.page===name);});
+  document.querySelectorAll('.page').forEach(p=>{p.classList.toggle('active',p.id===name);});
+  renderAll();
+}
+
+
+function collectCoherenceAlerts(r){
+  const alerts=[];
+  if(g('meta36') < r.curPct*100) alerts.push({level:'crit',txt:'Meta informada está abaixo da cobertura atual de ETI. O simulador considerará lacuna igual a zero.'});
+  const stgSum=g('stg_ei')+g('stg_ai')+g('stg_af')+g('stg_em');
+  if(Math.abs(stgSum-100)>0.5) alerts.push({level:'warn',txt:'A soma das participações por etapa é diferente de 100%. O painel normaliza proporcionalmente.'});
+  const strSum=g('str_reorg')+g('str_amp')+g('str_nova');
+  if(Math.abs(strSum-100)>0.5) alerts.push({level:'warn',txt:'Soma das estratégias diferente de 100%. Ajuste manualmente ou clique em normalizar.'});
+  if(g('ampMatSala')>35) alerts.push({level:'warn',txt:'Parâmetro elevado para ETI: matrículas por sala acima de 35. Isso reduz custo estimado, mas pode indicar superlotação.'});
+  if(g('ampCostSala') < DEF.ampCostSala*0.85) alerts.push({level:'warn',txt:'Custo unitário de sala abaixo da referência adotada. Recomenda-se justificar a premissa.'});
+  ['ei36','ai36','af36','em36','ei50','ai50','af50','em50'].forEach(k=>{ const map={ei36:'dem_ei36',ai36:'dem_ai36',af36:'dem_af36',em36:'dem_em36',ei50:'dem_ei50',ai50:'dem_ai50',af50:'dem_af50',em50:'dem_em50'}; if(dropFromFactor(g(map[k]))>40) alerts.push({level:'warn',txt:'Queda demográfica muito elevada em '+k.toUpperCase()+'. Verifique a premissa antes de usar o cenário.'}); });
+  (r.qualItems||[]).forEach(it=>{ if(it.qty>0 && it.costK===0) alerts.push({level:'info',txt:`${it.item}: quantidade positiva com custo unitário zero.`}); if(it.costK>0 && it.qty===0) alerts.push({level:'info',txt:`${it.item}: custo unitário informado, mas quantidade atendida igual a zero.`}); if(it.qty>it.base) alerts.push({level:'warn',txt:`${it.item}: quantidade atendida supera base disponível.`}); });
+  if(alerts.length===0) alerts.push({level:'info',txt:'Nenhum alerta crítico no cenário atual.'});
+  return alerts;
+}
+function renderCoherenceAlerts(r){
+  const el=document.getElementById('coherenceAlerts'); if(!el) return;
+  el.innerHTML=collectCoherenceAlerts(r).map(a=>`<div class="alert-box ${a.level}">${a.level==='crit'?'Crítico':a.level==='warn'?'Atenção':'Informativo'}: ${a.txt}</div>`).join('');
+}
+function getStrategyWeights(){
+  const keys=['gap','elig','quality','cost','equity','stage','demo'];
+  let o={}; keys.forEach(k=>{const el=document.getElementById('w_'+k); o[k]=el?parseFloat(el.value)||0:0;});
+  if(document.getElementById('st_prioAf')?.checked || document.getElementById('st_prioEm')?.checked){ o.stage+=5; }
+  if(document.getElementById('st_prioEq')?.checked){ o.equity+=5; }
+  const sum=Object.values(o).reduce((a,b)=>a+b,0)||100; Object.keys(o).forEach(k=>o[k]=o[k]/sum); return o;
+}
+function normalizeStrategyWeights(){
+  const ids=['gap','elig','quality','cost','equity','stage','demo'];
+  const vals=ids.map(k=>parseFloat(document.getElementById('w_'+k).value)||0); const s=vals.reduce((a,b)=>a+b,0)||1;
+  ids.forEach((k,i)=>document.getElementById('w_'+k).value=(vals[i]/s*100).toFixed(1)); renderAll();
+}
+function setStrategyMode(mode){
+  const el=document.getElementById('st_mode'); if(el) el.value=mode;
+  const presets={capital:{gap:25,elig:20,quality:10,cost:30,equity:5,stage:5,demo:5},equilibrado:{gap:30,elig:20,quality:15,cost:15,equity:10,stage:5,demo:5},estrutural:{gap:35,elig:15,quality:15,cost:10,equity:10,stage:10,demo:5}};
+  const p=presets[mode]||presets.equilibrado; Object.entries(p).forEach(([k,v])=>{const input=document.getElementById('w_'+k); if(input) input.value=v;}); renderAll();
+}
+function calcStrategy(r){
+  const mode=document.getElementById('st_mode')?.value||'equilibrado';
+  const presets={capital:[45,40,15],equilibrado:[30,40,30],estrutural:[20,35,45]};
+  let [reorg,amp,nova]=presets[mode]||presets.equilibrado;
+  const weights=getStrategyWeights();
+  // Ajuste simples e transparente por prioridade: mais etapa/equidade aumenta expansão física; mais custo aumenta reorg.
+  const costPush=(weights.cost-.15)*100; reorg+=costPush*.6; nova-=costPush*.3; amp-=costPush*.3;
+  const equityPush=(weights.equity-.10)*100; nova+=equityPush*.35; amp+=equityPush*.15; reorg-=equityPush*.5;
+  const stPush=(weights.stage-.05)*100; nova+=stPush*.25; amp+=stPush*.25; reorg-=stPush*.5;
+  reorg=Math.max(5,reorg); amp=Math.max(10,amp); nova=Math.max(5,nova);
+  const sum=reorg+amp+nova; reorg=reorg/sum*100; amp=amp/sum*100; nova=nova/sum*100;
+  const gap=r.gap36;
+  const matReorg=gap*reorg/100, matAmp=gap*amp/100, matNova=gap*nova/100;
+  const ampUnits = Math.ceil(matAmp/Math.max(1,r.capPerAmp));
+  const ampCost = ampUnits*g('ampSalas')*g('ampCostSala')*1e3;
+  const novaUnits = Math.ceil(matNova/Math.max(1,r.capPond||240));
+  const avgNewCost = r.novaUnits>0 ? r.novaCost/r.novaUnits : 7.5e6;
+  const novaCost = novaUnits*avgNewCost;
+  const qualCost = r.qualTotal;
+  const opex = gap*(g('pTeach')+g('pSupport')+g('pFood')+g('pMaterial')+g('pEnergy')+g('pMgmt'));
+  const cards={
+    conversion:{label:'Conversão sem obra',pct:reorg,mat:matReorg,schools:Math.ceil(matReorg/200),capex:0,opex:matReorg*(opex/gap||0),alert:'Requer validação local de organização de turnos e espaços'},
+    expansion:{label:'Ampliação',pct:amp,mat:matAmp,schools:ampUnits,capex:ampCost,opex:matAmp*(opex/gap||0),alert:'Candidata a validação local de projeto e obra'},
+    newSchools:{label:'Nova escola',pct:nova,mat:matNova,schools:novaUnits,capex:novaCost,opex:matNova*(opex/gap||0),alert:'Necessita validação local de terreno, projeto, licenciamento e dominialidade'},
+    qualification:{label:'Qualificação prévia',pct:100,mat:0,schools:r.qualItems.reduce((a,it)=>a+it.qty,0),capex:qualCost,opex:0,alert:'Base: escolas sem o item no Censo Escolar 2025'}
+  };
+  const suggestedUpdates={str_reorg:reorg,str_amp:amp,str_nova:nova};
+  return {cards,suggestedUpdates,totalCapex:ampCost+novaCost+qualCost,totalOpex:opex,weights};
+}
+function renderStrategy(r){
+  const strat=calcStrategy(r); lastSuggestedStrategy=strat;
+  const wsum=['gap','elig','quality','cost','equity','stage','demo'].map(k=>parseFloat(document.getElementById('w_'+k)?.value)||0).reduce((a,b)=>a+b,0);
+  set('w_sum',wsum.toFixed(1)+'%');
+  const cardsEl=document.getElementById('strategyCards'); if(cardsEl){
+    cardsEl.innerHTML=Object.values(strat.cards).map(c=>`<div class="strategy-card"><div class="sc-head">${c.label}</div><div class="sc-body"><div class="sc-num">${c.pct<100?c.pct.toFixed(1)+'%':fmtAbs(c.schools)}</div><div class="sc-mini">${fmtAbs(c.mat/1e6)}M matrículas · ${fmtAbs(c.schools)} escolas</div><div class="divider"><div class="rw"><span>CAPEX</span><span class="rv">${fmtN(c.capex)}</span></div><div class="rw"><span>OPEX anual</span><span class="rv">${fmtN(c.opex)}</span></div><div class="rw"><span>Custo/matrícula</span><span class="rv">${c.mat>0?fmtN(c.capex/c.mat):'—'}</span></div></div><div class="alert-box info">${c.alert}</div></div></div>`).join('');
+  }
+  const exp=document.getElementById('strategyExplanation'); if(exp){
+    exp.innerHTML=`<p>O simulador recomenda uma distribuição inicial de <strong>${strat.suggestedUpdates.str_reorg.toFixed(1)}% conversão</strong>, <strong>${strat.suggestedUpdates.str_amp.toFixed(1)}% ampliação</strong> e <strong>${strat.suggestedUpdates.str_nova.toFixed(1)}% novas escolas</strong>. A recomendação combina lacuna, elegibilidade mínima, qualidade ETI, custo por matrícula, equidade, prioridade de etapa e risco demográfico.</p><p><strong>Normalização:</strong> os scores comparativos são relativos ao universo selecionado. Uma escola pode ter pontuação diferente quando comparada ao Brasil inteiro ou apenas às escolas de sua UF.</p><p><strong>Limitação:</strong> o Censo Escolar é declaratório e não substitui vistoria técnica. Terreno, dominialidade, capacidade real de ampliação e estado de conservação não são presumidos.</p>`;
+  }
+  const comp=document.getElementById('strategyCompare'); if(comp){
+    const currentCap=r.totalCapital+r.qualTotal, currentOpex=r.opexTotal;
+    const rows=[['% conversão',g('str_reorg').toFixed(1)+'%',strat.suggestedUpdates.str_reorg.toFixed(1)+'%',(strat.suggestedUpdates.str_reorg-g('str_reorg')).toFixed(1)+' p.p.'],['% ampliação',g('str_amp').toFixed(1)+'%',strat.suggestedUpdates.str_amp.toFixed(1)+'%',(strat.suggestedUpdates.str_amp-g('str_amp')).toFixed(1)+' p.p.'],['% novas escolas',g('str_nova').toFixed(1)+'%',strat.suggestedUpdates.str_nova.toFixed(1)+'%',(strat.suggestedUpdates.str_nova-g('str_nova')).toFixed(1)+' p.p.'],['CAPEX total',fmtN(currentCap),fmtN(strat.totalCapex),fmtN(strat.totalCapex-currentCap)],['OPEX anual',fmtN(currentOpex),fmtN(strat.totalOpex),fmtN(strat.totalOpex-currentOpex)]];
+    comp.innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td class="nr">${x[1]}</td><td class="nr">${x[2]}</td><td class="nr">${x[3]}</td></tr>`).join('');
+  }
+}
+function openApplyStrategyModal(){
+  const r=calcMain(); const strat=calcStrategy(r); lastSuggestedStrategy=strat;
+  const rows=[['% Reorganização',g('str_reorg').toFixed(1)+'%',strat.suggestedUpdates.str_reorg.toFixed(1)+'%'],['% Ampliação',g('str_amp').toFixed(1)+'%',strat.suggestedUpdates.str_amp.toFixed(1)+'%'],['% Escolas novas',g('str_nova').toFixed(1)+'%',strat.suggestedUpdates.str_nova.toFixed(1)+'%']];
+  document.getElementById('applyDiffBody').innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td class="nr">${x[1]}</td><td class="nr">${x[2]}</td></tr>`).join('');
+  document.getElementById('applyImpact').innerHTML=`Impacto estimado: CAPEX sugerido ${fmtN(strat.totalCapex)} · OPEX anual ${fmtN(strat.totalOpex)}. A aplicação altera apenas os percentuais de estratégia e recalcula o cenário.`;
+  document.getElementById('applyStrategyModal').classList.add('open');
+}
+function closeApplyStrategyModal(){ document.getElementById('applyStrategyModal').classList.remove('open'); }
+function confirmApplyStrategy(){ if(!lastSuggestedStrategy) return; lastScenarioBackup=structuredClone(S); S.str_reorg=lastSuggestedStrategy.suggestedUpdates.str_reorg; S.str_amp=lastSuggestedStrategy.suggestedUpdates.str_amp; S.str_nova=lastSuggestedStrategy.suggestedUpdates.str_nova; closeApplyStrategyModal(); renderAll(); }
+function undoStrategy(){ if(lastScenarioBackup){ S=structuredClone(lastScenarioBackup); lastScenarioBackup=null; renderAll(); } else alert('Não há aplicação anterior para desfazer.'); }
+function exportStrategyMemory(){ const r=calcMain(); const strat=calcStrategy(r); const blob=new Blob([JSON.stringify({data:new Date().toISOString(),cenario:S,estrategia:strat,alertas:collectCoherenceAlerts(r)},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='memoria_estrategia_sugerida.json'; a.click(); URL.revokeObjectURL(a.href); }
+// ═══════════════════════════════════════════════════════ RENDER ALL
+function renderAll(){
+  const r=calcMain();
+  renderSim(r);
+  renderTimeline(r);
+  renderQual(r);
+  renderFund(r);
+  renderPrem();
+  renderCoherenceAlerts(r);
+  renderStrategy(r);
+  syncDropInputs();
+}
+
+// ═══════════════════════════════════════════════════════ EVENTOS
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+  switchTab(btn.dataset.page);
+}));
+document.addEventListener('click',e=>{
+  const ah=e.target.closest('.acc-head');
+  if(ah) ah.parentElement.classList.toggle('open');
+});
+// Só re-renderiza no change/blur, não no input — evita perda de foco
+document.addEventListener('change',e=>{
+  if(e.target.matches('input[type=number],select')){
+    const v=parseFloat(e.target.value);
+    // já atualizado via onchange inline nos inputs de tabela
+    // para os inputs de campo (f_*), sincroniza pelo id
+    const id=e.target.id;
+    if(id&&id.startsWith('f_drop_')){
+      const key=id.slice(7); const map={ei36:'dem_ei36',ai36:'dem_ai36',af36:'dem_af36',em36:'dem_em36',ei50:'dem_ei50',ai50:'dem_ai50',af50:'dem_af50',em50:'dem_em50'}; if(map[key]!==undefined && !isNaN(v)) S[map[key]]=factorFromDrop(v);
+    } else if(id&&id.startsWith('f_')){
+      const k=id.slice(2);
+      if(S[k]!==undefined && !isNaN(v)) S[k]=v;
+      if(k==='qualEsc'||k==='qualCob'){S.qualEsc=parseFloat(document.getElementById('f_qualEsc')?.value||S.qualEsc);S.qualCob=parseFloat(document.getElementById('f_qualCob')?.value||S.qualCob);}
+    }
+    renderAll();
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
